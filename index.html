@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WWGame - Multiverse Endless Simulation</title>
+<style>
+  :root {
+    --bg: #12161f;
+    --panel: #1b202c;
+    --panel-2: #222938;
+    --border: #4b5c78;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --sky: #38bdf8;
+    --green: #6eeb9b;
+    --red: #f87171;
+    --orange: #fb923c;
+    --violet: #c084fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  body.nuke-bg { background: #2a1216; }
+  .screen { display: none; max-width: 1400px; margin: 0 auto; padding: 18px; }
+  .screen.active { display: block; }
+  h1, h2, h3 { margin: 0 0 8px 0; }
+  .gold { color: var(--gold); }
+  .sky { color: var(--sky); }
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .orange { color: var(--orange); }
+  .violet { color: var(--violet); }
+  .muted { color: var(--muted); }
+  .btn {
+    background: #283246;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    transition: 0.15s;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--gold); filter: brightness(1.12); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-gold { background: #3f3618; border-color: var(--gold); color: var(--gold); }
+  .btn-green { background: #1c4d3a; border-color: var(--green); color: #dcfce7; }
+  .btn-blue { background: #1e4268; border-color: var(--sky); color: #e0f2fe; }
+  .btn-red { background: #6b212a; border-color: var(--red); color: #fee2e2; }
+  .btn-violet { background: #4a235a; border-color: var(--violet); color: #f3e8ff; }
+  .btn-orange { background: #6c3b15; border-color: var(--orange); color: #ffedd5; }
+
+  .menu-box { max-width: 760px; margin: 36px auto; }
+  .menu-card {
+    background: #1c2330;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin: 14px 0;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .menu-card:hover { background: #2c3a52; border-color: var(--gold); transform: translateY(-1px); }
+  .menu-card .title { font-size: 19px; font-weight: 700; margin-bottom: 5px; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .card {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  /* Main game layout */
+  .play-layout { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 16px; align-items: start; }
+  @media (max-width: 1024px) { .play-layout, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+  .topbar {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 10px; background: var(--panel); padding: 10px 14px;
+    border-radius: 10px; border: 1px solid var(--border);
+  }
+  .alert-bar {
+    padding: 8px 12px; border-radius: 8px; margin-bottom: 10px;
+    font-weight: 700; font-size: 13px; border: 1.5px solid var(--gold);
+    background: #8c1a22; color: var(--gold); animation: blink 0.9s infinite alternate;
+  }
+  @keyframes blink { from { background: #7f1d1d; } to { background: #b91c1c; } }
+  .progress-wrap { height: 8px; background: #323a4a; border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.1s linear; }
+
+  .slider-row { margin-bottom: 12px; }
+  .slider-labels { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+  input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+
+  .war-bar {
+    height: 26px; border-radius: 6px; overflow: hidden; display: flex;
+    border: 1.5px solid #e2e8f0; position: relative; margin: 10px 0;
+  }
+  .war-bar .ours { background: #2563eb; height: 100%; transition: width 0.15s; }
+  .war-bar .theirs { background: #dc2626; height: 100%; flex: 1; }
+  .war-bar .txt {
+    position: absolute; inset: 0; display: flex; justify-content: space-between;
+    align-items: center; padding: 0 10px; font-size: 12px; font-weight: 700;
+  }
+  .intel-bar {
+    background: #1c2a3a; border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 13px; color: var(--sky); margin: 10px 0;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .upg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+  @media (max-width: 720px) { .upg-grid { grid-template-columns: repeat(2, 1fr); } }
+  .upg-btn { text-align: left; font-size: 12px; padding: 8px 9px; }
+
+  canvas#chart {
+    width: 100%; height: 185px; background: #0e1118;
+    border: 1px solid var(--border); border-radius: 8px; display: block;
+  }
+  .logs {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-top: 10px; min-height: 165px; font-size: 13px;
+  }
+  .log-item { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .stat-line { margin: 6px 0; font-size: 14px; }
+  .nuke-meter { height: 14px; background: #2a2e3a; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; margin: 6px 0 12px; }
+  .nuke-fill { height: 100%; background: var(--violet); width: 0%; }
+  .gen-item {
+    padding: 5px 8px; border-radius: 6px; background: var(--panel-2);
+    margin: 4px 0; cursor: pointer; font-size: 13px; border: 1px solid transparent;
+  }
+  .gen-item:hover { border-color: var(--gold); }
+  .foe-tag {
+    display: inline-block; padding: 4px 9px; margin: 3px; border-radius: 6px;
+    border: 1px solid var(--border); background: #262a36; cursor: pointer; font-size: 12px;
+  }
+  .foe-tag.focused { background: #82222a; border-color: var(--gold); color: var(--gold); }
+
+  .ach-list { max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .ach-item {
+    background: #161922; border: 1px solid #475569; border-radius: 8px;
+    padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .ach-item.unlocked { background: #1c2432; border-color: var(--gold); }
+  .toast {
+    position: fixed; top: 14px; right: 14px; width: 380px; max-width: calc(100vw - 28px);
+    background: #121620; border: 2px solid var(--gold); border-radius: 10px;
+    padding: 12px 14px; z-index: 9999; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+  }
+  .toast.show { display: block; }
+  .modal-list { max-height: 62vh; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast">
+  <div id="toast-title" style="font-weight:700;font-size:15px;"></div>
+  <div id="toast-desc" style="font-size:13px;color:#e2e8f0;margin-top:4px;"></div>
+</div>
+
+<!-- MAIN MENU -->
+<div id="screen-main" class="screen active">
+  <div class="menu-box">
+    <h1 class="gold" style="font-size:32px;">WWGAME - MULTIVERSE ENDLESS SIMULATION</h1>
+    <p class="sky" style="margin:6px 0 4px;">Kho 115 quốc gia | Kỷ lục 3×3 kèm tên nước | 29 Thành tựu (Dễ → Huyền thoại)</p>
+    <p class="muted" style="font-size:14px;">Báo động đỏ + Nguyên nhân | 4 nút chống sụp đổ | Lưu tự động trên trình duyệt (localStorage)</p>
+
+    <div class="menu-card" onclick="showScreen('screen-style')">
+      <div class="title gold">[1] BẮT ĐẦU TRẬN ĐẤU MỚI</div>
+      <div class="muted">Chọn Phong cách (Thủ / Cân / Chiến) → Chọn Số lượng dân → Bốc thăm quốc gia</div>
+    </div>
+    <div class="menu-card" onclick="renderRecords(); showScreen('screen-records')">
+      <div class="title green">[2] KỶ LỤC SỐNG SÓT (3×3 + TÊN NƯỚC)</div>
+      <div class="muted">Xem số năm kỷ lục và quốc gia giữ kỷ lục cho từng cặp (Phong cách × Dân số)</div>
+    </div>
+    <div class="menu-card" onclick="renderAchievements(); showScreen('screen-ach')">
+      <div class="title gold" id="menu-ach-title">[3] DANH SÁCH THÀNH TỰU (0 / 29)</div>
+      <div class="muted">Các mốc Dễ / Vừa / Khó / Cực khó / Huyền thoại & chống gian lận chuỗi Chiến 75 năm</div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 1: STYLE -->
+<div id="screen-style" class="screen">
+  <div class="menu-box">
+    <h2 class="gold">BƯỚC 1/2: CHỌN PHONG CÁCH CHIẾN ĐẤU</h2>
+    <p class="muted">Bước tiếp theo bạn sẽ chọn quy mô Số lượng dân (Ít / Trung bình / Nhiều)</p>
+    <div class="menu-card" onclick="pickStyle(0)">
+      <div class="title green">[1] PHONG CÁCH: THỦ</div>
+      <div>Ưu tiên phòng thủ, an sinh & giữ dân bền vững, phù hợp sinh tồn lâu năm</div>
+    </div>
+    <div class="menu-card" onclick="pickStyle(1)">
+      <div class="title sky">[2] PHONG CÁCH: CÂN</div>
+      <div>Cân bằng giữa kinh tế, phát triển dân số và khả năng xoay xở chiến thuật</div>
+    </div>
+    <div class="menu-card" onclick="pickStyle(2)">
+      <div class="title red">[3] PHONG CÁCH: CHIẾN</div>
+      <div>Thiên về công kích & gây chiến mạnh, hao mòn và đổ nát cao hơn</div>
+    </div>
+    <button class="btn" onclick="showScreen('screen-main')">Quay lại Menu</button>
+  </div>
+</div>
+
+<!-- STEP 2: POP TIER -->
+<div id="screen-pop" class="screen">
+  <div class="menu-box">
+    <h2 class="gold" id="pop-select-title">BƯỚC 2/2: CHỌN SỐ LƯỢNG DÂN</h2>
+    <p class="muted">Hệ thống sẽ lọc kho 115 quốc gia theo tiêu chí và bốc thăm ngẫu nhiên 1 quốc gia</p>
+    <div class="menu-card" onclick="startMatch(selectedStyle, 0)">
+      <div class="title gold">[1] SỐ LƯỢNG DÂN: ÍT (&lt; 30M)</div>
+      <div>Dân số nhỏ, biến động nhanh, dễ chạm ngưỡng 18% nếu không dùng nút chống sụp đổ</div>
+    </div>
+    <div class="menu-card" onclick="startMatch(selectedStyle, 1)">
+      <div class="title sky">[2] SỐ LƯỢNG DÂN: TRUNG BÌNH (30M - 150M)</div>
+      <div>Quy mô phổ biến nhất trong kho dữ liệu, nhiều quốc gia & đối thủ đa dạng</div>
+    </div>
+    <div class="menu-card" onclick="startMatch(selectedStyle, 2)">
+      <div class="title" style="color:#ff7da5;">[3] SỐ LƯỢNG DÂN: NHIỀU (&gt; 150M)</div>
+      <div>Dân số lớn, nhưng chi phí duy trì và áp lực vận hành cao</div>
+    </div>
+    <button class="btn" onclick="showScreen('screen-style')">Quay lại chọn Phong cách</button>
+  </div>
+</div>
+
+<!-- RECORDS -->
+<div id="screen-records" class="screen">
+  <h2 class="gold">BẢNG KỶ LỤC SỐNG SÓT (CHIA THEO PHONG CÁCH & SỐ LƯỢNG DÂN)</h2>
+  <p class="muted">Mỗi cặp (Phong cách × Số lượng dân) lưu số năm & quốc gia giữ kỷ lục</p>
+  <div id="records-grid" class="grid-3" style="margin:16px 0;"></div>
+  <button class="btn btn-gold" onclick="showScreen('screen-main')">Quay lại Menu</button>
+</div>
+
+<!-- ACHIEVEMENTS -->
+<div id="screen-ach" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+    <h2 class="gold" id="ach-header">DANH SÁCH THÀNH TỰU (0 / 29)</h2>
+    <button class="btn btn-gold" onclick="showScreen('screen-main')">Quay lại Menu</button>
+  </div>
+  <div id="ach-list" class="ach-list"></div>
+</div>
+
+<!-- MAIN GAMEPLAY -->
+<div id="screen-play" class="screen">
+  <div class="topbar">
+    <div id="hud-title" style="font-weight:700;font-size:16px;"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <span id="halt-badge" class="sky" style="font-size:13px;font-weight:700;"></span>
+      <button class="btn" onclick="togglePause()" id="btn-pause">Tạm dừng [P]</button>
+      <button class="btn" onclick="cycleSpeed()" id="btn-speed">Tốc độ: x1 [T]</button>
+      <button class="btn btn-gold" onclick="skipYear()">Qua năm [SPACE]</button>
+      <button class="btn" onclick="showScreen('screen-main')">Menu</button>
+    </div>
+  </div>
+
+  <div id="red-alert" class="alert-bar" style="display:none;"></div>
+  <div id="year-prog-wrap" class="progress-wrap"><div id="year-prog-fill" class="progress-fill"></div></div>
+
+  <div class="play-layout">
+    <!-- LEFT COLUMN -->
+    <div>
+      <div class="card" style="margin-bottom:10px;">
+        <div class="slider-row">
+          <div class="slider-labels">
+            <span id="lbl-civ">Dân thường: 75%</span>
+            <span id="lbl-mil">Quân đội: 25%</span>
+          </div>
+          <input type="range" id="sl-civ" min="5" max="95" value="75" oninput="onSliders()" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-labels">
+            <span id="lbl-dep">Quân ra trận mỗi giây: 24%</span>
+            <span id="lbl-dep-val">Quân ra trận/s: 0</span>
+          </div>
+          <input type="range" id="sl-dep" min="1" max="100" value="24" oninput="onSliders()" />
+        </div>
+        <div class="slider-row" style="margin-bottom:2px;">
+          <div class="slider-labels">
+            <span id="lbl-int">Dân được nhà nước nhận: 80%</span>
+            <span id="lbl-int-val">Đã nhận: 0</span>
+          </div>
+          <input type="range" id="sl-int" min="10" max="100" value="80" oninput="onSliders()" />
+        </div>
+      </div>
+
+      <div id="war-or-intel"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-gold" id="btn-p1" onclick="setInvestPage(1)">Đầu tư T1</button>
+        <button class="btn" id="btn-p2" onclick="setInvestPage(2)">Đầu tư T2</button>
+        <button class="btn btn-green" id="btn-reward" onclick="doRewardCiv()">Thưởng dân</button>
+        <button class="btn btn-blue" id="btn-repair" onclick="doRepairLand()">Sửa nước</button>
+        <button class="btn btn-orange" id="btn-callpop" onclick="doCallPop()">Mời dân</button>
+        <button class="btn btn-blue" id="btn-halt" onclick="doHaltDecay()">Hãm mất</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-violet" id="btn-inv-nuke" onclick="doInvestNuke()">Đầu tư HN</button>
+        <button class="btn btn-red" id="btn-draft" onclick="doDraft()">Động viên tù</button>
+        <button class="btn btn-green" id="btn-loan" onclick="doLoan()">Vay +850K</button>
+        <button class="btn btn-gold" id="btn-stance" onclick="cycleStance()">TT: CÂN BẰNG</button>
+        <button class="btn btn-red" onclick="openWarModal()">GÂY CHIẾN</button>
+        <button class="btn btn-violet" id="btn-nuke-modal" onclick="openNukeModal()">PHÓNG HN</button>
+      </div>
+
+      <div id="upg-grid" class="upg-grid"></div>
+      <div id="hover-hint" class="muted" style="font-size:12px;margin-bottom:6px;">Di chuột vào nút nâng cấp để xem giải thích.</div>
+
+      <canvas id="chart" width="680" height="185"></canvas>
+      <div class="logs">
+        <div class="gold" style="font-weight:700;margin-bottom:6px;">Nhật ký điều hành & chiến sự:</div>
+        <div id="log-list"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="card">
+      <div class="btn-row" style="margin-bottom:10px;">
+        <button class="btn btn-blue" id="btn-truce" onclick="doTruce()">Không chiến</button>
+        <button class="btn btn-violet" id="btn-policy" onclick="cyclePolicy()">CS: Cân Bằng</button>
+        <button class="btn btn-gold" id="btn-toggle-stat" onclick="toggleStats()">Chuyển: Cơ Bản</button>
+      </div>
+
+      <div id="stats-panel"></div>
+
+      <div style="margin-top:10px;">
+        <div class="violet" id="nuke-meter-lbl" style="font-weight:700;font-size:14px;">Thước đo Hạt nhân: 0</div>
+        <div class="nuke-meter"><div id="nuke-fill" class="nuke-fill"></div></div>
+      </div>
+
+      <div class="gold" id="gen-header" style="font-weight:700;font-size:15px;margin-top:10px;">Tướng lĩnh (0)</div>
+      <div id="gen-list"></div>
+
+      <div id="active-enemies-box" style="margin-top:12px;"></div>
+
+      <div id="infra-summary" class="sky" style="font-size:13px;margin-top:14px;line-height:1.5;"></div>
+      <div class="muted" style="font-size:12px;margin-top:10px;">
+        Phím tắt: <b>T</b> Tốc độ (x1/x2/x5) | <b>P</b> Tạm dừng | <b>SPACE</b> Qua nhanh 1 năm
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WAR MODAL -->
+<div id="screen-war" class="screen">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;">
+    <h2 class="red">CHỌN QUỐC GIA ĐỂ GÂY CHIẾN (THẮNG CƯỚP GDP - THUA MẤT QUÂN & GDP)</h2>
+    <button class="btn btn-gold" onclick="showScreen('screen-play')">Quay lại</button>
+  </div>
+  <div id="war-list" class="grid-2"></div>
+</div>
+
+<!-- NUKE MODAL -->
+<div id="screen-nuke" class="screen">
+  <h2 class="red">PHÓNG HẠT NHÂN - CHỌN NƯỚC MỤC TIÊU & MỨC ĐỘ HỦY DIỆT</h2>
+  <div id="nuke-header-stats" class="gold" style="margin:6px 0 14px;font-size:15px;"></div>
+  <div class="grid-2">
+    <div>
+      <h3 class="sky">Bước 1: Chọn quốc gia mục tiêu</h3>
+      <div id="nuke-target-list" class="modal-list"></div>
+    </div>
+    <div>
+      <h3 class="orange">Bước 2: Chọn mức độ hủy diệt</h3>
+      <div id="nuke-tier-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+      <button class="btn btn-red" id="btn-confirm-nuke" style="width:100%;padding:14px;font-size:15px;" onclick="confirmNuke()">XÁC NHẬN PHÓNG HẠT NHÂN!</button>
+      <button class="btn" style="width:100%;margin-top:8px;" onclick="showScreen('screen-play')">Hủy bỏ / Quay lại</button>
+    </div>
+  </div>
+</div>
+
+<!-- ENDLESS SUMMARY -->
+<div id="screen-summary" class="screen">
+  <div class="menu-box">
+    <h1 class="red">KẾT THÚC CHUYẾN ENDLESS - QUỐC GIA SỤP ĐỔ</h1>
+    <div id="summary-body" class="card" style="margin:16px 0;line-height:1.8;font-size:16px;"></div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="startMatch(selectedStyle, selectedPopTier)">Chơi lại cùng tiêu chí [R]</button>
+      <button class="btn" onclick="showScreen('screen-main')">Về Menu chính [M]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PERS_DEFENSIVE = 0, PERS_BALANCED = 1, PERS_AGGRESSIVE = 2;
+const POP_SMALL = 0, POP_MEDIUM = 1, POP_LARGE = 2;
+const STANCE_BALANCED = 0, STANCE_DEFENSE = 1, STANCE_ATTACK = 2;
+const POLICY_BALANCED = 0, POLICY_WAR_TAX = 1, POLICY_WELFARE = 2;
+const ROLE_FRONT = 0, ROLE_ADMIN = 1;
+
+const GENERAL_NAMES = [
+  "Trần Hưng","Lê Bách","Nguyễn Quang","Võ Thành",
+  "Hoàng Minh","Phạm Đức","Đặng Khôi","Bùi Nam",
+  "Trịnh Long","Đoàn Sơn","Ngô Việt","Lý Thiện",
+  "Vương Kiệt","Dương Tuyên","Cao Thắng","Hà Vũ"
+];
+
+const TRAIT_NAMES = ["Thủ Thép", "Đột Kích", "Kinh Tế Chiến", "Trung Nghĩa"];
+const PERS_NAMES = ["Thủ", "Cân", "Chiến"];
+const TIER_NAMES = ["Ít", "Trung bình", "Nhiều"];
+const TIER_RANGES = ["Ít (< 30M)", "Trung bình (30M-150M)", "Nhiều (> 150M)"];
+const POLICY_NAMES = ["Cân Bằng", "Thuế Chiến", "An Sinh"];
+
+const WORLD_NATION_SEED = [
+  // Dan nhieu (>150M)
+  {name:"Ấn Độ",tag:"Dân ~1.43B | Dân đông & công nghệ phát triển mạnh",p:1,pop:1430000000,gdp:1850000,mil:2900000,nuke:170000},
+  {name:"Trung Quốc",tag:"Dân ~1.41B | Công xưởng toàn cầu & quân lực quy mô lớn",p:2,pop:1410000000,gdp:2450000,mil:3700000,nuke:420000},
+  {name:"Mỹ",tag:"Dân ~335M | Siêu cường toàn cầu, hiếu chiến & hạt nhân cực mạnh",p:2,pop:335000000,gdp:2400000,mil:3600000,nuke:480000},
+  {name:"Indonesia",tag:"Dân ~278M | Quốc đảo đông dân, phòng thủ vùng biển",p:0,pop:278000000,gdp:1180000,mil:1100000,nuke:0},
+  {name:"Pakistan",tag:"Dân ~240M | Lực lượng đông đảo & có năng lực hạt nhân",p:2,pop:240000000,gdp:740000,mil:1450000,nuke:165000},
+  {name:"Nigeria",tag:"Dân ~224M | Dân số lớn nhất Tây Phi, tiềm năng & biến động",p:0,pop:224000000,gdp:790000,mil:750000,nuke:0},
+  {name:"Brazil",tag:"Dân ~215M | Cường quốc Nam Mỹ, tài nguyên & kinh tế lớn",p:1,pop:215000000,gdp:1420000,mil:1300000,nuke:0},
+  {name:"Bangladesh",tag:"Dân ~173M | Mật độ dân cao, kinh tế lao động & sản xuất",p:0,pop:173000000,gdp:680000,mil:550000,nuke:0},
+  {name:"Nga",tag:"Dân ~162M | Kho hạt nhân lớn, hiếu chiến, dễ bị hội đồng",p:2,pop:162000000,gdp:1450000,mil:3050000,nuke:460000},
+  // Dan trung (30M-150M)
+  {name:"Mexico",tag:"Dân ~129M | Kinh tế công nghiệp & thương mại khu vực",p:1,pop:129000000,gdp:1250000,mil:900000,nuke:0},
+  {name:"Ethiopia",tag:"Dân ~126M | Dân đông vùng Sừng Phi, phòng thủ nội địa",p:0,pop:126000000,gdp:540000,mil:650000,nuke:0},
+  {name:"Nhật Bản",tag:"Dân ~124M | Trí tuệ & công nghệ cao, kinh tế mạnh",p:0,pop:124000000,gdp:1450000,mil:1650000,nuke:30000},
+  {name:"Philippines",tag:"Dân ~117M | Quốc đảo Đông Nam Á, phòng thủ hàng hải",p:0,pop:117000000,gdp:820000,mil:580000,nuke:0},
+  {name:"Ai Cập",tag:"Dân ~112M | Địa Trung Hải & kênh đào chiến lược",p:1,pop:112000000,gdp:860000,mil:1400000,nuke:0},
+  {name:"CHDC Congo",tag:"Dân ~102M | Tài nguyên lớn tại Trung Phi",p:0,pop:102000000,gdp:460000,mil:450000,nuke:0},
+  {name:"Việt Nam",tag:"Dân ~100M | Phòng thủ kiên cường & ngoại giao linh hoạt",p:0,pop:100000000,gdp:880000,mil:1550000,nuke:15000},
+  {name:"Iran",tag:"Dân ~89M | Tên lửa & xung đột khu vực Trung Đông",p:2,pop:89000000,gdp:780000,mil:1500000,nuke:95000},
+  {name:"Thổ Nhĩ Kỳ",tag:"Dân ~86M | Cầu nối Âu-Á & quân lực mạnh mẽ",p:2,pop:86000000,gdp:1060000,mil:1750000,nuke:0},
+  {name:"Đức",tag:"Dân ~84M | Đầu tàu công nghiệp & nhà máy mạnh",p:1,pop:84000000,gdp:1400000,mil:1500000,nuke:35000},
+  {name:"Thái Lan",tag:"Dân ~71M | Trung tâm giao thương & phòng thủ khu vực",p:0,pop:71000000,gdp:840000,mil:850000,nuke:0},
+  {name:"Anh",tag:"Dân ~68M | Hải quân, tài chính & răn đe hạt nhân",p:1,pop:68000000,gdp:1320000,mil:1350000,nuke:225000},
+  {name:"Pháp",tag:"Dân ~68M | Công nghiệp quốc phòng & kho hạt nhân độc lập",p:1,pop:68000000,gdp:1280000,mil:1400000,nuke:290000},
+  {name:"Tanzania",tag:"Dân ~67M | Ổn định Đông Phi & phát triển dân số",p:0,pop:67000000,gdp:440000,mil:350000,nuke:0},
+  {name:"Nam Phi",tag:"Dân ~61M | Kinh tế & lực lượng đầu tàu miền Nam Phi",p:1,pop:61000000,gdp:810000,mil:680000,nuke:0},
+  {name:"Ý",tag:"Dân ~59M | Kinh tế Địa Trung Hải & công nghiệp nhẹ",p:1,pop:59000000,gdp:1120000,mil:1100000,nuke:0},
+  {name:"Kenya",tag:"Dân ~55M | Trung tâm kinh tế Đông Phi",p:0,pop:55000000,gdp:490000,mil:400000,nuke:0},
+  {name:"Myanmar",tag:"Dân ~54M | Địa hình đồi núi & xung đột nội bộ",p:2,pop:54000000,gdp:450000,mil:720000,nuke:0},
+  {name:"Colombia",tag:"Dân ~52M | Kinh tế Nam Mỹ & an ninh lãnh thổ",p:1,pop:52000000,gdp:770000,mil:780000,nuke:0},
+  {name:"Hàn Quốc",tag:"Dân ~51.7M | Công nghiệp & nghĩa vụ quân sự",p:1,pop:51700000,gdp:920000,mil:1450000,nuke:45000},
+  {name:"Sudan",tag:"Dân ~48M | Biến động khu vực & xung đột lãnh thổ",p:2,pop:48000000,gdp:390000,mil:600000,nuke:0},
+  {name:"Tây Ban Nha",tag:"Dân ~48M | Kinh tế & hàng hải Tây Âu",p:1,pop:48000000,gdp:980000,mil:950000,nuke:0},
+  {name:"Argentina",tag:"Dân ~46.5M | Nông nghiệp & tài nguyên Nam Mỹ",p:1,pop:46500000,gdp:760000,mil:700000,nuke:0},
+  {name:"Algeria",tag:"Dân ~45.6M | Năng lượng Bắc Phi & phòng thủ lãnh thổ",p:0,pop:45600000,gdp:740000,mil:980000,nuke:0},
+  {name:"Iraq",tag:"Dân ~45.5M | Dầu mỏ Trung Đông & tái thiết quốc gia",p:2,pop:45500000,gdp:690000,mil:880000,nuke:0},
+  {name:"Afghanistan",tag:"Dân ~42M | Địa hình hiểm trở & phòng thủ lâu bền",p:0,pop:42000000,gdp:320000,mil:520000,nuke:0},
+  {name:"Canada",tag:"Dân ~40M | Lãnh thổ rộng lớn, kinh tế & ngoại giao",p:0,pop:40000000,gdp:1160000,mil:820000,nuke:0},
+  {name:"Maroc",tag:"Dân ~37.8M | Vị trí chiến lược eo biển & Bắc Phi",p:0,pop:37800000,gdp:640000,mil:660000,nuke:0},
+  {name:"Ba Lan",tag:"Dân ~37.7M | Cân bằng kinh tế & lực lượng",p:1,pop:37700000,gdp:720000,mil:1100000,nuke:20000},
+  {name:"Úc (Đông Âu)",tag:"Dân ~37M | Kinh tế & phòng thủ chiến lược",p:0,pop:37000000,gdp:680000,mil:1850000,nuke:0},
+  {name:"Ả Rập Xê Út",tag:"Dân ~36.9M | Năng lượng & quốc phòng Trung Đông",p:2,pop:36900000,gdp:1050000,mil:1380000,nuke:0},
+  {name:"Angola",tag:"Dân ~36.7M | Tài nguyên dầu mỏ miền Nam Phi",p:2,pop:36700000,gdp:510000,mil:500000,nuke:0},
+  {name:"Uzbekistan",tag:"Dân ~36M | Trung tâm Trung Á & dân số trẻ",p:0,pop:36000000,gdp:530000,mil:550000,nuke:0},
+  {name:"Yemen",tag:"Dân ~34.4M | Eo biển chiến lược & xung đột kéo dài",p:2,pop:34400000,gdp:340000,mil:480000,nuke:0},
+  {name:"Malaysia",tag:"Dân ~34.3M | Kinh tế điện tử & eo biển Malacca",p:1,pop:34300000,gdp:790000,mil:620000,nuke:0},
+  {name:"Peru",tag:"Dân ~34.3M | Khoáng sản & kinh tế Thái Bình Dương",p:1,pop:34300000,gdp:670000,mil:540000,nuke:0},
+  {name:"Ghana",tag:"Dân ~34.1M | Ổn định Tây Phi & tài nguyên",p:1,pop:34100000,gdp:460000,mil:340000,nuke:0},
+  {name:"Mozambique",tag:"Dân ~33.9M | Bờ biển Ấn Độ Dương & tài nguyên",p:0,pop:33900000,gdp:360000,mil:300000,nuke:0},
+  {name:"Nepal",tag:"Dân ~30.8M | Vùng núi Himalaya & phòng thủ tự nhiên",p:0,pop:30800000,gdp:380000,mil:360000,nuke:0},
+  {name:"Madagascar",tag:"Dân ~30.3M | Đảo lớn Ấn Độ Dương",p:0,pop:30300000,gdp:350000,mil:280000,nuke:0},
+  // Dan it (<30M)
+  {name:"Bờ Biển Ngà",tag:"Dân ~28.9M | Nông sản & kinh tế Tây Phi",p:1,pop:28900000,gdp:480000,mil:380000,nuke:0},
+  {name:"Cameroon",tag:"Dân ~28.6M | Giao thoa Trung & Tây Phi",p:1,pop:28600000,gdp:430000,mil:350000,nuke:0},
+  {name:"Niger",tag:"Dân ~27.2M | Sahel & tài nguyên khoáng sản",p:0,pop:27200000,gdp:310000,mil:250000,nuke:0},
+  {name:"Australia",tag:"Dân ~26.6M | Châu lục & kinh tế Thái Bình Dương",p:1,pop:26600000,gdp:1220000,mil:880000,nuke:0},
+  {name:"Triều Tiên",tag:"Dân ~26.2M | Quân sự hóa cực độ & hạt nhân",p:2,pop:26200000,gdp:420000,mil:1450000,nuke:160000},
+  {name:"Đài Loan",tag:"Dân ~23.9M | Bán dẫn công nghệ cao & phòng thủ đảo",p:0,pop:23900000,gdp:960000,mil:1120000,nuke:0},
+  {name:"Burkina Faso",tag:"Dân ~23.3M | Tây Phi & biến động an ninh",p:2,pop:23300000,gdp:330000,mil:270000,nuke:0},
+  {name:"Mali",tag:"Dân ~23.3M | Vùng Sahel & tài nguyên",p:2,pop:23300000,gdp:340000,mil:290000,nuke:0},
+  {name:"Syria",tag:"Dân ~23.2M | Trung Đông & chiến sự lâu năm",p:2,pop:23200000,gdp:360000,mil:580000,nuke:0},
+  {name:"Sri Lanka",tag:"Dân ~21.9M | Đảo quốc Ấn Độ Dương",p:0,pop:21900000,gdp:470000,mil:320000,nuke:0},
+  {name:"Malawi",tag:"Dân ~20.9M | Đông Nam Phi & nông nghiệp",p:0,pop:20900000,gdp:290000,mil:200000,nuke:0},
+  {name:"Zambia",tag:"Dân ~20.6M | Khoáng sản đồng & miền Nam Phi",p:0,pop:20600000,gdp:370000,mil:260000,nuke:0},
+  {name:"Kazakhstan",tag:"Dân ~19.8M | Kinh tế & tài nguyên lớn nhất Trung Á",p:1,pop:19800000,gdp:680000,mil:640000,nuke:0},
+  {name:"Chile",tag:"Dân ~19.6M | Kinh tế ổn định & bờ biển Nam Mỹ",p:1,pop:19600000,gdp:720000,mil:560000,nuke:0},
+  {name:"Somalia",tag:"Dân ~18.4M | Bờ biển Sừng Phi & biến động cao",p:2,pop:18400000,gdp:250000,mil:260000,nuke:0},
+  {name:"Chad",tag:"Dân ~18.3M | Trung Phi & quân sự vùng hồ Chad",p:2,pop:18300000,gdp:310000,mil:330000,nuke:0},
+  {name:"Ecuador",tag:"Dân ~18.2M | Dãy Andes & Thái Bình Dương",p:0,pop:18200000,gdp:520000,mil:350000,nuke:0},
+  {name:"Senegal",tag:"Dân ~18.2M | Cửa ngõ Tây Phi",p:0,pop:18200000,gdp:410000,mil:280000,nuke:0},
+  {name:"Guatemala",tag:"Dân ~18.1M | Trung Mỹ & kinh tế khu vực",p:1,pop:18100000,gdp:480000,mil:310000,nuke:0},
+  {name:"Hà Lan",tag:"Dân ~17.9M | Cảng biển & thương mại hàng đầu Châu Âu",p:1,pop:17900000,gdp:1140000,mil:720000,nuke:0},
+  {name:"Campuchia",tag:"Dân ~17.0M | Láng giềng Đông Nam Á",p:0,pop:17000000,gdp:420000,mil:380000,nuke:0},
+  {name:"Zimbabwe",tag:"Dân ~16.7M | Miền Nam Phi & tài nguyên",p:0,pop:16700000,gdp:340000,mil:290000,nuke:0},
+  {name:"Guinea",tag:"Dân ~14.2M | Tây Phi & quặng boxit",p:1,pop:14200000,gdp:320000,mil:250000,nuke:0},
+  {name:"Rwanda",tag:"Dân ~14.1M | Đông Phi & cải cách nhanh",p:0,pop:14100000,gdp:330000,mil:240000,nuke:0},
+  {name:"Benin",tag:"Dân ~13.7M | Tây Phi & cảng Porto-Novo",p:0,pop:13700000,gdp:310000,mil:200000,nuke:0},
+  {name:"Burundi",tag:"Dân ~13.2M | Hồ Lớn Đông Phi",p:0,pop:13200000,gdp:220000,mil:190000,nuke:0},
+  {name:"Tunisia",tag:"Dân ~12.5M | Bắc Phi & Địa Trung Hải",p:0,pop:12500000,gdp:460000,mil:330000,nuke:0},
+  {name:"Bolivia",tag:"Dân ~12.4M | Cao nguyên Andes & lithium",p:1,pop:12400000,gdp:440000,mil:310000,nuke:0},
+  {name:"Bỉ",tag:"Dân ~11.7M | Trung tâm Tây Âu & hạ tầng",p:1,pop:11700000,gdp:920000,mil:520000,nuke:0},
+  {name:"Haiti",tag:"Dân ~11.7M | Caribe & nhiều thách thức nội bộ",p:0,pop:11700000,gdp:270000,mil:150000,nuke:0},
+  {name:"Cộng hòa Dominica",tag:"Dân ~11.3M | Kinh tế & du lịch Caribe",p:1,pop:11300000,gdp:560000,mil:340000,nuke:0},
+  {name:"Jordan",tag:"Dân ~11.3M | Trung Đông & ngoại giao vùng",p:0,pop:11300000,gdp:450000,mil:440000,nuke:0},
+  {name:"Cuba",tag:"Dân ~11.2M | Đảo quốc Caribe & phòng thủ",p:0,pop:11200000,gdp:470000,mil:550000,nuke:0},
+  {name:"Nam Sudan",tag:"Dân ~11.1M | Quốc gia non trẻ Đông Phi",p:2,pop:11100000,gdp:230000,mil:280000,nuke:0},
+  {name:"Thụy Điển",tag:"Dân ~10.6M | Bắc Âu, công nghiệp & quốc phòng",p:0,pop:10600000,gdp:960000,mil:680000,nuke:0},
+  {name:"Honduras",tag:"Dân ~10.6M | Trung Mỹ",p:1,pop:10600000,gdp:380000,mil:240000,nuke:0},
+  {name:"Séc",tag:"Dân ~10.5M | Trung Âu & công nghiệp",p:1,pop:10500000,gdp:740000,mil:480000,nuke:0},
+  {name:"Azerbaijan",tag:"Dân ~10.4M | Capcas & năng lượng",p:2,pop:10400000,gdp:540000,mil:570000,nuke:0},
+  {name:"Hy Lạp",tag:"Dân ~10.3M | Hàng hải & Địa Trung Hải",p:0,pop:10300000,gdp:690000,mil:660000,nuke:0},
+  {name:"Papua New Guinea",tag:"Dân ~10.3M | Thái Bình Dương & tài nguyên",p:0,pop:10300000,gdp:360000,mil:210000,nuke:0},
+  {name:"Bồ Đào Nha",tag:"Dân ~10.2M | Tây Nam Âu & đại dương",p:1,pop:10200000,gdp:680000,mil:450000,nuke:0},
+  {name:"Hungary",tag:"Dân ~10.1M | Trung Âu",p:1,pop:10100000,gdp:640000,mil:420000,nuke:0},
+  {name:"Tajikistan",tag:"Dân ~10.1M | Núi cao Trung Á",p:0,pop:10100000,gdp:280000,mil:220000,nuke:0},
+  {name:"Israel",tag:"Dân ~9.8M | Phòng thủ cao, xung đột liên tục",p:0,pop:9800000,gdp:940000,mil:1320000,nuke:140000},
+  {name:"Belarus",tag:"Dân ~9.5M | Đông Âu & công nghiệp",p:0,pop:9500000,gdp:510000,mil:540000,nuke:0},
+  {name:"UAE",tag:"Dân ~9.5M | Kinh tế, tài chính & hạ tầng Vùng Vịnh",p:1,pop:9500000,gdp:1080000,mil:760000,nuke:0},
+  {name:"Áo",tag:"Dân ~9.0M | Trung Âu & an sinh",p:0,pop:9000000,gdp:880000,mil:400000,nuke:0},
+  {name:"Togo",tag:"Dân ~9.0M | Tây Phi",p:0,pop:9000000,gdp:260000,mil:170000,nuke:0},
+  {name:"Thụy Sĩ",tag:"Dân ~8.8M | Trung lập, tài chính & phòng thủ núi",p:0,pop:8800000,gdp:1240000,mil:780000,nuke:0},
+  {name:"Sierra Leone",tag:"Dân ~8.8M | Tây Phi",p:0,pop:8800000,gdp:240000,mil:160000,nuke:0},
+  {name:"Lào",tag:"Dân ~7.6M | Nội địa Đông Nam Á",p:0,pop:7600000,gdp:320000,mil:250000,nuke:0},
+  {name:"Kyrgyzstan",tag:"Dân ~7.0M | Trung Á",p:0,pop:7000000,gdp:270000,mil:200000,nuke:0},
+  {name:"Nicaragua",tag:"Dân ~7.0M | Trung Mỹ",p:0,pop:7000000,gdp:300000,mil:210000,nuke:0},
+  {name:"Libya",tag:"Dân ~6.9M | Bắc Phi & dầu mỏ",p:2,pop:6900000,gdp:480000,mil:420000,nuke:0},
+  {name:"Paraguay",tag:"Dân ~6.9M | Nam Mỹ",p:1,pop:6900000,gdp:430000,mil:230000,nuke:0},
+  {name:"Bulgaria",tag:"Dân ~6.7M | Đông Nam Âu",p:1,pop:6700000,gdp:550000,mil:360000,nuke:0},
+  {name:"Serbia",tag:"Dân ~6.6M | Balkan",p:1,pop:6600000,gdp:520000,mil:410000,nuke:0},
+  {name:"Turkmenistan",tag:"Dân ~6.5M | Khí đốt Trung Á",p:0,pop:6500000,gdp:460000,mil:340000,nuke:0},
+  {name:"El Salvador",tag:"Dân ~6.3M | Trung Mỹ",p:2,pop:6300000,gdp:380000,mil:210000,nuke:0},
+  {name:"Singapore",tag:"Dân ~6.0M | Trung tâm hàng hải & kinh tế",p:0,pop:6000000,gdp:1020000,mil:620000,nuke:0},
+  {name:"Đan Mạch",tag:"Dân ~5.9M | Bắc Âu & hàng hải",p:1,pop:5900000,gdp:890000,mil:440000,nuke:0},
+  {name:"Phần Lan",tag:"Dân ~5.6M | Bắc Âu & phòng thủ lãnh thổ",p:0,pop:5600000,gdp:780000,mil:580000,nuke:0},
+  {name:"Na Uy",tag:"Dân ~5.5M | Bắc Âu & năng lượng biển",p:0,pop:5500000,gdp:1040000,mil:520000,nuke:0},
+  {name:"Liban",tag:"Dân ~5.5M | Đông Địa Trung Hải",p:0,pop:5500000,gdp:310000,mil:270000,nuke:0},
+  {name:"Slovakia",tag:"Dân ~5.4M | Trung Âu",p:1,pop:5400000,gdp:580000,mil:300000,nuke:0},
+  {name:"Ireland",tag:"Dân ~5.3M | Tây Âu & công nghệ",p:0,pop:5300000,gdp:950000,mil:280000,nuke:0},
+  {name:"Croatia",tag:"Dân ~3.9M | Adriatic & Balkan",p:1,pop:3900000,gdp:510000,mil:290000,nuke:0},
+  {name:"Gruzia",tag:"Dân ~3.7M | Capcas",p:0,pop:3700000,gdp:360000,mil:260000,nuke:0},
+  {name:"Mông Cổ",tag:"Dân ~3.4M | Thảo nguyên rộng lớn",p:1,pop:3400000,gdp:320000,mil:220000,nuke:0},
+  {name:"Uruguay",tag:"Dân ~3.4M | Nam Mỹ",p:1,pop:3400000,gdp:520000,mil:250000,nuke:0},
+  {name:"Bosnia",tag:"Dân ~3.2M | Balkan",p:0,pop:3200000,gdp:340000,mil:200000,nuke:0},
+  {name:"Moldova",tag:"Dân ~2.5M | Đông Âu",p:0,pop:2500000,gdp:290000,mil:160000,nuke:0},
+  {name:"Slovenia",tag:"Dân ~2.1M | Alps & Adriatic",p:0,pop:2100000,gdp:500000,mil:220000,nuke:0},
+  {name:"Latvia",tag:"Dân ~1.8M | Vùng Baltic",p:0,pop:1800000,gdp:410000,mil:190000,nuke:0},
+  {name:"Bắc Macedonia",tag:"Dân ~1.8M | Balkan",p:0,pop:1800000,gdp:280000,mil:150000,nuke:0},
+  {name:"Estonia",tag:"Dân ~1.36M | Baltic & chuyển đổi số",p:0,pop:1360000,gdp:390000,mil:180000,nuke:0},
+  {name:"Síp",tag:"Dân ~1.26M | Địa Trung Hải",p:0,pop:1260000,gdp:360000,mil:160000,nuke:0},
+  {name:"Djibouti",tag:"Dân ~1.14M | Eo biển Bab-el-Mandeb",p:0,pop:1140000,gdp:210000,mil:140000,nuke:0},
+  {name:"Luxembourg",tag:"Dân ~0.66M | Tài chính Tây Âu",p:0,pop:660000,gdp:760000,mil:120000,nuke:0},
+  {name:"Montenegro",tag:"Dân ~0.62M | Adriatic",p:1,pop:620000,gdp:240000,mil:110000,nuke:0},
+  {name:"Malta",tag:"Dân ~0.53M | Đảo quốc Địa Trung Hải",p:0,pop:530000,gdp:290000,mil:100000,nuke:0},
+  {name:"Iceland",tag:"Dân ~0.39M | Bắc Đại Tây Dương & địa nhiệt",p:0,pop:390000,gdp:380000,mil:80000,nuke:0}
+];
+
+const ACH_DEFS = [
+  {id:"step_10",title:"Bước chân đầu tiên",desc:"Sống sót tới Năm 10 trong một ván Endless",tier:0},
+  {id:"first_rec",title:"Dấu ấn bản đồ",desc:"Thiết lập hoặc phá kỷ lục đầu tiên trên bảng 3×3",tier:0},
+  {id:"rescue_1",title:"Bàn tay cứu nguy",desc:"Dùng thành công ít nhất 1 lần nút chống sụp đổ",tier:0},
+  {id:"war_1",title:"Khói lửa tiền tuyến",desc:"Tham gia và sống sót qua ít nhất 1 cuộc chiến",tier:0},
+  {id:"ruin_100",title:"Kiệt quệ đến tận cùng",desc:"Sụp đổ khi Độ xuống cấp đạt 100%",tier:0},
+  {id:"broke_0",title:"Khô cạn ngân khố",desc:"Sụp đổ khi GDP âm và Quân lực <= 0",tier:0},
+  {id:"step_25",title:"Trụ cột quốc gia",desc:"Sống sót tới Năm 25 trong một ván Endless",tier:1},
+  {id:"map_9_9",title:"Phủ kín bản đồ",desc:"Có kỷ lục (> 0 năm) ở đủ cả 9/9 ô bảng 3×3",tier:1},
+  {id:"gdp_flip",title:"Đảo chiều ngân sách",desc:"Kéo GDP từ âm về dương trong cùng một ván",tier:1},
+  {id:"gdp_15",title:"Kinh tế vững chãi",desc:"Giữ GDP dương liên tục trong 15 năm",tier:1},
+  {id:"war_rec",title:"Mũi tên không lùi",desc:"Phá kỷ lục của một ô phong cách Chiến",tier:1},
+  {id:"low_25",title:"Dân ít gánh nặng",desc:"Đạt mốc >= 25 năm ở hạng mục Dân Ít (< 30M)",tier:1},
+  {id:"step_50",title:"Đế chế bền bỉ",desc:"Sống sót tới Năm 50 trong một ván Endless",tier:2},
+  {id:"nuke_10",title:"Răn đe hạt nhân",desc:"Giữ kho hạt nhân >= 200K và trụ qua 10 năm",tier:2},
+  {id:"nuke_5y",title:"Đòn hạt nhân hai lưỡi",desc:"Dùng hạt nhân tầng cao & sống thêm >= 5 năm",tier:2},
+  {id:"war_30",title:"Bão lửa đa mặt trận",desc:"Tới Năm 30 ở phong cách Chiến và Quân lực > 0",tier:2},
+  {id:"ruin_80",title:"Đi trên dây",desc:"Qua năm mới khi Độ xuống cấp >= 80%",tier:2},
+  {id:"res_10y",title:"Hồi sinh sát vách",desc:"Cứu nguy lúc sát ngưỡng sụp đổ & sống thêm >= 10 năm",tier:2},
+  {id:"peace_30",title:"Hòa bình thuần khiết",desc:"Tới Năm 30 mà không dùng hạt nhân lần nào",tier:2},
+  {id:"high_35",title:"Biển người cuồn cuộn",desc:"Đạt mốc >= 35 năm ở hạng mục Dân Nhiều (> 150M)",tier:3},
+  {id:"surv_250",title:"Thế kỉ sinh tồn",desc:"Sống sót trên 250 năm trong một ván Endless",tier:3},
+  {id:"ruin90_40",title:"Nghịch lý đống tro tàn",desc:"Sống thêm 40 năm kể từ lần đầu Độ xuống cấp >= 90%",tier:3},
+  {id:"war_75",title:"Thống trị chiến trường",desc:"Giữ Hiếu chiến & sống 75+ năm liên tục (chống đổi tt)",tier:3},
+  {id:"myth_100",title:"Nghịch cảnh huyền thoại",desc:"GDP >= 500M, sống >= 100 năm, Dân hiện tại > Dân đầu",tier:4},
+  {id:"myth_500",title:"Thiên niên kỉ trường tồn",desc:"Sống sót >= 500 năm trong một ván Endless",tier:4},
+  {id:"myth_pop1b",title:"Đại dương tỷ dân",desc:"Đạt Dân số >= 1.0B trong một ván",tier:4},
+  {id:"myth_gdp1b",title:"Siêu cường tỷ đô",desc:"Đạt GDP >= 1.0B trong một ván",tier:4},
+  {id:"myth_doom3",title:"Tâm trung tận thế",desc:"Dùng Tận thế nhân tạo 3 lần & sống sót",tier:4},
+  {id:"myth_imm",title:"Huyền thoại bất tử",desc:"Cùng ván: sống >= 300 năm, Dân >= 300M, GDP >= 300M",tier:4}
+];
+const TIER_LABEL = ["DỄ", "VỪA", "KHÓ", "CỰC KHÓ", "HUYỀN THOẠI"];
+const TIER_COLOR = ["#6eeb9b", "#38bdf8", "#fb923c", "#ff5f6e", "#facc15"];
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+function fmt(val) {
+  const abs = Math.abs(val), s = val < 0 ? "-" : "";
+  if (abs >= 1e9) return s + (abs / 1e9).toFixed(2) + "B";
+  if (abs >= 1e6) return s + (abs / 1e6).toFixed(2) + "M";
+  if (abs >= 1e3) return s + (abs / 1e3).toFixed(1) + "K";
+  return s + abs.toFixed(0);
+}
+function classifyTier(pop) { return pop < 30e6 ? 0 : (pop <= 150e6 ? 1 : 2); }
+
+// Progression saved in localStorage
+const prog = {
+  bestYears: [[0,0,0],[0,0,0],[0,0,0]],
+  bestNations: [["","",""],["","",""],["","",""]],
+  unlocked: {},
+  tracker: {},
+  toastTimer: 0,
+  load() {
+    try {
+      const r = JSON.parse(localStorage.getItem("wwgame_records_v3") || "null");
+      if (r && r.bestYears) { this.bestYears = r.bestYears; this.bestNations = r.bestNations; }
+      const a = JSON.parse(localStorage.getItem("wwgame_ach_v3") || "null");
+      if (a) this.unlocked = a;
+    } catch {}
+  },
+  save() {
+    localStorage.setItem("wwgame_records_v3", JSON.stringify({bestYears:this.bestYears,bestNations:this.bestNations}));
+    localStorage.setItem("wwgame_ach_v3", JSON.stringify(this.unlocked));
+  },
+  resetTracker() {
+    this.tracker = {
+      warAttackStreakYears:0, switchedOffAttack:false, posGdpStreakYears:0,
+      hadNegGdp:false, flippedGdp:false, everRuin90:false, ruin90Year:-1,
+      rescueDangerYear:-1, rescuedNearCollapse:false, nukeStockStreakYears:0,
+      lastHighNukeYear:-9999, highNukeUses:0, doomsdayUses:0, usedAnyNuke:false,
+      warsParticipated:0, hadWarInRun:false, brokeAggressiveRecord:false
+    };
+  },
+  unlockedCount() { return Object.keys(this.unlocked).length; },
+  unlock(id, c) {
+    if (this.unlocked[id]) return;
+    const def = ACH_DEFS.find(x => x.id === id);
+    if (!def) return;
+    this.unlocked[id] = { year: c.year, nation: c.name };
+    this.save();
+    showToast(`[${TIER_LABEL[def.tier]}] ${def.title}`, def.desc, TIER_COLOR[def.tier]);
+    document.getElementById("menu-ach-title").textContent = `[3] DANH SÁCH THÀNH TỰU (${this.unlockedCount()} / ${ACH_DEFS.length})`;
+  }
+};
+prog.load();
+prog.resetTracker();
+
+let selectedStyle = PERS_BALANCED;
+let selectedPopTier = POP_MEDIUM;
+let country = null;
+let worldRivals = [];
+let activeScreen = "screen-main";
+let paused = false;
+let timeScale = 1;
+let investPage = 1;
+let showAdvancedStats = true;
+let selectedNukeRivalIdx = 0;
+let selectedNukeTier = 1;
+
+function showScreen(id) {
+  activeScreen = id;
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if (id === "screen-main") {
+    document.getElementById("menu-ach-title").textContent = `[3] DANH SÁCH THÀNH TỰU (${prog.unlockedCount()} / ${ACH_DEFS.length})`;
+  }
+}
+
+let toastTimeout = null;
+function showToast(title, desc, color) {
+  const el = document.getElementById("toast");
+  document.getElementById("toast-title").textContent = title;
+  document.getElementById("toast-title").style.color = color || "#facc15";
+  document.getElementById("toast-desc").textContent = desc;
+  el.style.borderColor = color || "#facc15";
+  el.classList.add("show");
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => el.classList.remove("show"), 4000);
+}
+
+function pickStyle(st) {
+  selectedStyle = st;
+  document.getElementById("pop-select-title").textContent = `BƯỚC 2/2: CHỌN SỐ LƯỢNG DÂN (Phong cách: ${PERS_NAMES[st]})`;
+  showScreen("screen-pop");
+}
+
+function createGen(minA, maxA, yrs) {
+  return {
+    name: GENERAL_NAMES[randInt(0, GENERAL_NAMES.length - 1)],
+    bonusPower: 0.09 + randInt(0, 16) / 100,
+    age: randInt(minA, maxA),
+    yearsActive: yrs,
+    trait: randInt(0, 3),
+    role: randInt(1, 100) <= 65 ? ROLE_FRONT : ROLE_ADMIN
+  };
+}
+
+function startMatch(style, tier) {
+  selectedStyle = style;
+  selectedPopTier = tier;
+  const exact = [], byTier = [], byStyle = [];
+  WORLD_NATION_SEED.forEach((s, i) => {
+    const t = classifyTier(s.pop);
+    if (s.p === style && t === tier) exact.push(i);
+    if (t === tier) byTier.push(i);
+    if (s.p === style) byStyle.push(i);
+  });
+  const pool = exact.length ? exact : (byTier.length ? byTier : (byStyle.length ? byStyle : [randInt(0, WORLD_NATION_SEED.length-1)]));
+  const seed = WORLD_NATION_SEED[pool[randInt(0, pool.length - 1)]];
+
+  let targetPop = seed.pop * (randInt(82, 118) / 100);
+  if (tier === POP_SMALL) targetPop = clamp(targetPop, 450000, 29200000);
+  else if (tier === POP_MEDIUM) targetPop = clamp(targetPop, 31000000, 148000000);
+  else targetPop = Math.max(152000000, targetPop);
+
+  const allies = ["Việt Nam", "Nhật Bản", "Đức", "Ba Lan", "Hàn Quốc", "Canada"];
+  let ally = allies[randInt(0, allies.length - 1)];
+  if (ally === seed.name) ally = "Thụy Sĩ";
+
+  country = {
+    name: seed.name, tagLine: seed.tag, personality: style, popTier: tier,
+    population: targetPop, initialPopulation: targetPop,
+    gdp: seed.gdp * (randInt(85, 125) / 100),
+    milPower: seed.mil * (randInt(85, 125) / 100),
+    nuclearPower: seed.nuke,
+    civilianRatio: style === 0 ? 0.78 : (style === 2 ? 0.70 : 0.75),
+    deployRatePerSec: style === 0 ? 0.20 : (style === 2 ? 0.30 : 0.24),
+    stateIntakeRatio: style === 0 ? 0.84 : (style === 2 ? 0.76 : 0.80),
+    empRate: style === 0 ? 0.75 : (style === 2 ? 0.68 : 0.72),
+    crimeRate: style === 0 ? 0.028 : (style === 2 ? 0.050 : 0.035),
+    taxEvasionRate: style === 0 ? 0.04 : (style === 2 ? 0.065 : 0.048),
+    generalChance: style === 0 ? 0.25 : (style === 2 ? 0.28 : 0.24),
+    conscriptExitRate: style === 0 ? 0.19 : (style === 2 ? 0.22 : 0.20),
+    baseWarChance: style === 0 ? 0.48 : (style === 2 ? 0.74 : 0.58),
+    marketVolatility: 1.0,
+    intellect: style === 0 ? 46 : (style === 2 ? 42 : 44),
+    govRatio: style === 0 ? 0.40 : (style === 2 ? 0.46 : 0.38),
+    betrayalChance: style === 0 ? 0.05 : (style === 2 ? 0.08 : 0.058),
+    protestLevel: 0.08, countryRuin: 0.06, peaceBacklash: 0.0, falloutYears: 0.0,
+    rewardCivCount:0, repairCountryCount:0, callPopCount:0, haltDecayCount:0,
+    rewardCivCooldown:0, repairCountryCooldown:0, callPopCooldown:0, haltDecayCooldown:0, haltDecayTimer:0,
+    airDefenseLv: style === 1 ? 1 : 2, launcherLv: style === 2 ? 2 : 1, waterwayLv: style === 2 ? 1 : 2,
+    aviationLv: style === 2 ? 2 : 1, groundDefenseLv: style === 1 ? 1 : 2, diplomacyLv: style === 2 ? 1 : 2,
+    factoryLv: style === 2 ? 1 : 2, residentialLv: style === 0 ? 2 : 1, militaryCampLv: style === 2 ? 2 : 1,
+    counterIntelLv:0, econSecurityLv:0, academyLv:0, nukeInvestCount:0,
+    day:1, month:1, year:1, dayTimer:0, yearTimer:0, midEventTimer:0,
+    gdpMultTemp:1, taxLossMultTemp:1,
+    intelNote: "Tình báo: Dùng hạt nhân sẽ khiến các nước yêu hòa bình phản ứng dữ dội!",
+    redAlertActive:false, redAlertReason:"", collapseReason:"", achievedNewRecord:false,
+    policy: style === 0 ? POLICY_WELFARE : (style === 2 ? POLICY_WAR_TAX : POLICY_BALANCED),
+    allyName: ally,
+    activeEnemies: [], focusedEnemyIdx: 0, warYears: 0,
+    stance: style === 0 ? STANCE_DEFENSE : (style === 2 ? STANCE_ATTACK : STANCE_BALANCED),
+    unlockedNuclearByWar:false, nuclearActive:false, nuclearActiveTimer:0,
+    activeNukeTierName:"", lastNukedTargetName:"", nukeTempBonusPower:0,
+    underEnemyNukeThreat:false, nukedByEnemyName:"",
+    mobilizedPrisoners:false, usedEmergencyLoan:false, lastGdpPerSec:0, prisonersCount:0,
+    generals: [createGen(36, 48, 1)], logs: [], history: []
+  };
+  country.prisonersCount = country.population * country.civilianRatio * country.crimeRate * 0.55;
+  addLog(`Bốc thăm quốc gia ${country.name} [${PERS_NAMES[style]} | Dân ${TIER_NAMES[tier]}] | Minh: ${ally}.`, "#38bdf8");
+  country.history.push({pop: country.population, gdp: country.gdp, mil: country.milPower});
+
+  // Build rivals
+  const indices = WORLD_NATION_SEED.map((_, i) => i).filter(i => WORLD_NATION_SEED[i].name !== country.name);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = randInt(0, i);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  worldRivals = indices.slice(0, 16).map(i => {
+    const s = WORLD_NATION_SEED[i];
+    return {
+      name: s.name, tagLine: s.tag, personality: s.p,
+      population: s.pop * 0.96, gdp: s.gdp * 1.08,
+      milPower: Math.max(s.mil * 1.08, country.milPower * (0.75 + randInt(0, 45) / 100)),
+      nuclearPower: s.nuke * 1.04
+    };
+  });
+
+  prog.resetTracker();
+  paused = false; timeScale = 1; investPage = 1;
+  document.getElementById("sl-civ").value = Math.round(country.civilianRatio * 100);
+  document.getElementById("sl-dep").value = Math.round(country.deployRatePerSec * 100);
+  document.getElementById("sl-int").value = Math.round(country.stateIntakeRatio * 100);
+  showScreen("screen-play");
+  renderPlayUI();
+}
+
+function addLog(msg, color = "#f1f5f9") {
+  const p = `N${String(country.day).padStart(2,"0")}/T${String(country.month).padStart(2,"0")}/Năm ${country.year}: `;
+  country.logs.push({text: p + msg, color});
+  if (country.logs.length > 7) country.logs.shift();
+}
+
+function getGenMult(c) {
+  let m = 1;
+  for (const g of c.generals) m += g.bonusPower * (g.role === ROLE_FRONT ? 1.15 : 0.90);
+  return m;
+}
+function getIntelMult(c) { return 1 + Math.min(4, c.intellect / 160); }
+function getInfraCombat(c) { return 1 + c.airDefenseLv*0.06 + c.launcherLv*0.09 + c.aviationLv*0.08 + c.groundDefenseLv*0.07; }
+function getInfraEcon(c) { return 1 + c.waterwayLv*0.08 + c.factoryLv*0.09 + c.residentialLv*0.05; }
+function getTotalCombat(c) {
+  return (c.milPower + c.nukeTempBonusPower) * getGenMult(c) * getIntelMult(c) * getInfraCombat(c) * Math.max(0.2, 1 - c.countryRuin*0.7);
+}
+function getTotalEnemyPow(c) { return c.activeEnemies.reduce((a, e) => a + e.milPower, 0); }
+function upgCost(c, base, lv) { return Math.round((base * (1 + lv*0.45) * (1 + c.year*0.04) * c.marketVolatility) / 1000) * 1000; }
+
+function onSliders() {
+  if (!country) return;
+  country.civilianRatio = clamp(+document.getElementById("sl-civ").value / 100, 0.05, 0.95);
+  country.deployRatePerSec = clamp(+document.getElementById("sl-dep").value / 100, 0.01, 1.0);
+  country.stateIntakeRatio = clamp(+document.getElementById("sl-int").value / 100, 0.10, 1.0);
+}
+function togglePause() { paused = !paused; document.getElementById("btn-pause").textContent = paused ? "Tiếp tục [P]" : "Tạm dừng [P]"; }
+function cycleSpeed() { timeScale = timeScale < 1.5 ? 2 : (timeScale < 3 ? 5 : 1); document.getElementById("btn-speed").textContent = `Tốc độ: x${timeScale} [T]`; }
+function skipYear() { if (country && activeScreen === "screen-play") processYearEnd(); }
+function setInvestPage(p) {
+  investPage = p;
+  document.getElementById("btn-p1").className = p === 1 ? "btn btn-gold" : "btn";
+  document.getElementById("btn-p2").className = p === 2 ? "btn btn-gold" : "btn";
+  renderUpgrades();
+}
+function toggleStats() {
+  showAdvancedStats = !showAdvancedStats;
+  document.getElementById("btn-toggle-stat").textContent = showAdvancedStats ? "Chuyển: Cơ Bản" : "Chuyển: Nâng Cao";
+}
+function cyclePolicy() {
+  country.policy = (country.policy + 1) % 3;
+  addLog(`Chính sách: ${POLICY_NAMES[country.policy]}.`, country.policy === 1 ? "#facc15" : "#38bdf8");
+}
+function cycleStance() {
+  const old = country.stance;
+  country.stance = old === 1 ? 0 : (old === 0 ? 2 : 1);
+  if (old === 2 && country.stance !== 2) { prog.tracker.warAttackStreakYears = 0; prog.tracker.switchedOffAttack = true; }
+  addLog(`Trạng thái: ${country.stance===1?"PHÒNG THỦ":(country.stance===2?"HIẾU CHIẾN":"CÂN BẰNG")}.`, "#fb923c");
+}
+
+function markRescue() {
+  prog.unlock("rescue_1", country);
+  if (country.redAlertActive) { prog.tracker.rescuedNearCollapse = true; prog.tracker.rescueDangerYear = country.year; }
+}
+function doRewardCiv() {
+  const cost = upgCost(country, 120000, country.rewardCivCount);
+  if (country.rewardCivCooldown > 0 || country.gdp < cost) return;
+  country.gdp -= cost; country.rewardCivCount++; country.rewardCivCooldown = 2;
+  const b = country.initialPopulation * 0.035;
+  country.population += b; country.protestLevel = Math.max(0, country.protestLevel - 0.18);
+  addLog(`Thưởng dân (-${fmt(cost)}): +${fmt(b)} dân & giảm phản đối 18%!`, "#6eeb9b");
+  markRescue();
+}
+function doRepairLand() {
+  const cost = upgCost(country, 150000, country.repairCountryCount);
+  if (country.repairCountryCooldown > 0 || country.gdp < cost) return;
+  country.gdp -= cost; country.repairCountryCount++; country.repairCountryCooldown = 2;
+  country.countryRuin = Math.max(0, country.countryRuin - 0.24);
+  addLog(`Sửa nước (-${fmt(cost)}): Đổ nát giảm -24%!`, "#38bdf8");
+  markRescue();
+}
+function doCallPop() {
+  const cost = upgCost(country, 165000, country.callPopCount);
+  if (country.callPopCooldown > 0 || country.gdp < cost) return;
+  country.gdp -= cost; country.callPopCount++; country.callPopCooldown = 3;
+  const b = Math.max(150000, country.initialPopulation * 0.075);
+  country.population += b; country.haltDecayTimer = Math.max(country.haltDecayTimer, 8);
+  addLog(`Mời gọi dân (-${fmt(cost)}): +${fmt(b)} dân & hãm mất dân 8s!`, "#facc15");
+  markRescue();
+}
+function doHaltDecay() {
+  const cost = upgCost(country, 110000, country.haltDecayCount);
+  if (country.haltDecayCooldown > 0 || country.gdp < cost) return;
+  country.gdp -= cost; country.haltDecayCount++; country.haltDecayCooldown = 4;
+  country.haltDecayTimer = 14;
+  addLog(`Hãm mất dân (-${fmt(cost)}): Giảm 80% mất dân trong 14s!`, "#38bdf8");
+  markRescue();
+}
+function doInvestNuke() {
+  const cost = upgCost(country, 220000, country.nukeInvestCount);
+  if (country.gdp < cost) return;
+  country.gdp -= cost; country.nukeInvestCount++; country.nuclearPower += 50000;
+  country.countryRuin = Math.min(1, country.countryRuin + 0.04);
+  country.protestLevel = Math.min(1, country.protestLevel + 0.035);
+  addLog(`Đầu tư Hạt nhân (-${fmt(cost)}): +50K hạt nhân.`, "#c084fc");
+}
+function doDraft() {
+  if (!country.activeEnemies.length || country.mobilizedPrisoners) return;
+  country.mobilizedPrisoners = true;
+  const d = Math.max(10000, country.prisonersCount * 0.65);
+  country.population = Math.max(50000, country.population - d);
+  country.milPower += d * 2.2;
+  country.crimeRate = Math.min(0.18, country.crimeRate + 0.015);
+  addLog(`Động viên tù nhân! +${fmt(d * 2.2)} quân lực.`, "#fb923c");
+}
+function doLoan() {
+  if (country.usedEmergencyLoan || country.gdp >= 150000) return;
+  country.usedEmergencyLoan = true; country.gdp += 850000;
+  country.taxEvasionRate = Math.min(0.22, country.taxEvasionRate + 0.025);
+  country.countryRuin = Math.min(1, country.countryRuin + 0.05);
+  addLog("Vay tái thiết (+850K GDP), tăng thất thoát & đổ nát.", "#facc15");
+}
+function doTruce() {
+  const cost = Math.round((180000 * (1 + country.warYears * 0.25) / (1 + country.diplomacyLv * 0.12)) / 1000) * 1000;
+  if (!country.activeEnemies.length || country.gdp < cost) return;
+  const idx = clamp(country.focusedEnemyIdx, 0, country.activeEnemies.length - 1);
+  const name = country.activeEnemies[idx].name;
+  country.gdp -= cost; country.activeEnemies.splice(idx, 1); country.focusedEnemyIdx = 0;
+  if (!country.activeEnemies.length) { country.warYears = 0; country.mobilizedPrisoners = false; }
+  addLog(`Đàm phán ngừng bắn với ${name} (-${fmt(cost)} GDP).`, "#38bdf8");
+}
+
+function getUpgradeList() {
+  const c = country;
+  if (investPage === 1) return [
+    {id:0,label:`+Phòng không (Lv.${c.airDefenseLv})`,cost:upgCost(c,140000,c.airDefenseLv),hint:"Tăng phòng thủ (+6%/lv) & chắn tên lửa/hạt nhân"},
+    {id:1,label:`+Bệ phóng (Lv.${c.launcherLv})`,cost:upgCost(c,160000,c.launcherLv),hint:"Tăng hỏa lực (+9%/lv) & gây sát thương mục tiêu"},
+    {id:2,label:`+Đường thủy (Lv.${c.waterwayLv})`,cost:upgCost(c,150000,c.waterwayLv),hint:"Tăng kinh tế (+8%/lv) & tăng việc làm"},
+    {id:3,label:`+Hàng không (Lv.${c.aviationLv})`,cost:upgCost(c,180000,c.aviationLv),hint:"Tăng sát thương (+8%/lv) & +85K quân lực ngay"},
+    {id:4,label:`+Phòng thủ bộ (Lv.${c.groundDefenseLv})`,cost:upgCost(c,140000,c.groundDefenseLv),hint:"Tăng phòng thủ (+7%/lv) & giảm thương vong lính"},
+    {id:5,label:`+Ngoại giao (Lv.${c.diplomacyLv})`,cost:upgCost(c,130000,c.diplomacyLv),hint:"Giảm chiến tranh, giảm phản bội & rẻ ngừng bắn"}
+  ];
+  return [
+    {id:6,label:`+Nhà máy (Lv.${c.factoryLv})`,cost:upgCost(c,170000,c.factoryLv),hint:"Tăng GDP (+9%/lv) & tăng việc làm +2%"},
+    {id:7,label:`+Khu dân cư (Lv.${c.residentialLv})`,cost:upgCost(c,150000,c.residentialLv),hint:"Tăng dân số (+5%/lv) & giảm tội phạm"},
+    {id:8,label:`+Trại quân sự (Lv.${c.militaryCampLv})`,cost:upgCost(c,165000,c.militaryCampLv),hint:"+75K quân lực ngay & tăng cơ hội ra Tướng"},
+    {id:9,label:`Chống phản bội (Lv.${c.counterIntelLv})`,cost:upgCost(c,140000,c.counterIntelLv),hint:"Giảm tỉ lệ phản bội & +5 Trí tuệ ngay"},
+    {id:10,label:`An dân & Kinh tế (Lv.${c.econSecurityLv})`,cost:upgCost(c,160000,c.econSecurityLv),hint:"Tăng việc làm, giảm tội phạm & phản đối -8%"},
+    {id:11,label:`Học viện Tướng (Lv.${c.academyLv})`,cost:upgCost(c,175000,c.academyLv),hint:"+90K quân lực & tăng tỉ lệ ra Tướng +5%"}
+  ];
+}
+function buyUpgrade(id, cost) {
+  const c = country;
+  if (c.gdp < cost) return;
+  c.gdp -= cost;
+  if (id === 0) { c.airDefenseLv++; addLog(`Nâng cấp Phòng không Lv.${c.airDefenseLv}`, "#38bdf8"); }
+  if (id === 1) { c.launcherLv++; if (c.activeEnemies.length) c.activeEnemies[c.focusedEnemyIdx].milPower = Math.max(0, c.activeEnemies[c.focusedEnemyIdx].milPower - 120000); addLog(`Nâng cấp Bệ phóng Lv.${c.launcherLv}`, "#38bdf8"); }
+  if (id === 2) { c.waterwayLv++; c.empRate = Math.min(0.95, c.empRate + 0.015); addLog(`Nâng cấp Đường thủy Lv.${c.waterwayLv}`, "#6eeb9b"); }
+  if (id === 3) { c.aviationLv++; c.milPower += 85000; addLog(`Nâng cấp Hàng không Lv.${c.aviationLv} (+85K quân)`, "#38bdf8"); }
+  if (id === 4) { c.groundDefenseLv++; addLog(`Nâng cấp Phòng thủ bộ Lv.${c.groundDefenseLv}`, "#38bdf8"); }
+  if (id === 5) { c.diplomacyLv++; c.betrayalChance = Math.max(0.01, c.betrayalChance - 0.012); addLog(`Nâng cấp Ngoại giao Lv.${c.diplomacyLv}`, "#38bdf8"); }
+  if (id === 6) { c.factoryLv++; c.empRate = Math.min(0.95, c.empRate + 0.02); addLog(`Xây Nhà máy Lv.${c.factoryLv}`, "#6eeb9b"); }
+  if (id === 7) { c.residentialLv++; c.crimeRate = Math.max(0.01, c.crimeRate - 0.005); addLog(`Mở rộng Khu dân cư Lv.${c.residentialLv}`, "#6eeb9b"); }
+  if (id === 8) { c.militaryCampLv++; c.milPower += 75000; addLog(`Xây Trại quân sự Lv.${c.militaryCampLv} (+75K quân)`, "#38bdf8"); }
+  if (id === 9) { c.counterIntelLv++; c.betrayalChance = Math.max(0.01, c.betrayalChance - 0.02); c.intellect += 5; addLog(`Chống phản bội Lv.${c.counterIntelLv}`, "#38bdf8"); }
+  if (id === 10) { c.econSecurityLv++; c.empRate = Math.min(0.95, c.empRate + 0.02); c.crimeRate = Math.max(0.01, c.crimeRate - 0.008); c.protestLevel = Math.max(0, c.protestLevel - 0.08); addLog(`An dân & Kinh tế Lv.${c.econSecurityLv}`, "#6eeb9b"); }
+  if (id === 11) { c.academyLv++; c.generalChance = Math.min(0.88, c.generalChance + 0.05); c.milPower += 90000; addLog(`Học viện Tướng Lv.${c.academyLv} (+90K quân)`, "#facc15"); }
+  renderUpgrades();
+}
+
+function renderUpgrades() {
+  const box = document.getElementById("upg-grid");
+  box.innerHTML = "";
+  for (const u of getUpgradeList()) {
+    const b = document.createElement("button");
+    b.className = "btn upg-btn";
+    b.disabled = country.gdp < u.cost;
+    b.innerHTML = `<div>${u.label}</div><div class="gold">${fmt(u.cost)}</div>`;
+    b.onmouseenter = () => document.getElementById("hover-hint").textContent = "Giải thích: " + u.hint;
+    b.onclick = () => buyUpgrade(u.id, u.cost);
+    box.appendChild(b);
+  }
+}
+
+function openWarModal() {
+  const list = document.getElementById("war-list");
+  list.innerHTML = "";
+  worldRivals.forEach(r => {
+    const fighting = country.activeEnemies.some(e => e.name === r.name);
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.cursor = "pointer";
+    card.style.borderColor = fighting ? "#facc15" : "#4b5c78";
+    card.innerHTML = `
+      <div class="gold" style="font-weight:700;font-size:17px;">${r.name} [${PERS_NAMES[r.personality]}] ${fighting ? "(ĐANG GIAO TRANH)" : ""}</div>
+      <div class="sky" style="font-size:12px;margin:4px 0;">${r.tagLine}</div>
+      <div style="font-size:13px;">Dân: ${fmt(r.population)} | GDP (cướp ~45%): ${fmt(r.gdp)} | Quân: ${fmt(r.milPower)} | HN: ${fmt(r.nuclearPower)}</div>
+    `;
+    card.onclick = () => {
+      if (!fighting) {
+        country.activeEnemies.push({...r});
+        if (country.warYears === 0) country.warYears = 1;
+        addLog(`TUYÊN CHIẾN với ${r.name}! Sức địch: ${fmt(r.milPower)}`, "#f87171");
+      }
+      showScreen("screen-play");
+    };
+    list.appendChild(card);
+  });
+  showScreen("screen-war");
+}
+
+function openNukeModal() {
+  if (country.nuclearActive) return;
+  renderNukeModal();
+  showScreen("screen-nuke");
+}
+function renderNukeModal() {
+  const c = country;
+  const reqs = [0, 25000, 80000, 180000, 350000];
+  document.getElementById("nuke-header-stats").textContent =
+    `Kho hạt nhân: ${fmt(c.nuclearPower)} | Nhiệt chống HN: ${(c.peaceBacklash*100).toFixed(0)}% | Đổ nát: ${(c.countryRuin*100).toFixed(0)}% | Phản đối: ${(c.protestLevel*100).toFixed(0)}%`;
+
+  const tList = document.getElementById("nuke-target-list");
+  tList.innerHTML = "";
+  worldRivals.forEach((r, i) => {
+    const d = document.createElement("div");
+    d.className = "card";
+    d.style.padding = "9px 12px";
+    d.style.cursor = "pointer";
+    d.style.borderColor = i === selectedNukeRivalIdx ? "#facc15" : "#4b5c78";
+    d.style.background = i === selectedNukeRivalIdx ? "#6e1c26" : "#1b202c";
+    d.textContent = `${r.name} [${PERS_NAMES[r.personality]}] | Quân: ${fmt(r.milPower)} | HN: ${fmt(r.nuclearPower)}`;
+    d.onclick = () => { selectedNukeRivalIdx = i; renderNukeModal(); };
+    tList.appendChild(d);
+  });
+
+  const titles = [
+    ["1. HẠT NHÂN NHỎ (Cần >= 25K)", "Đổ nát +8%, Phản đối +15%, Chống HN +14%"],
+    ["2. HẠT NHÂN TẦM TRUNG (Cần >= 80K)", "Đổ nát +15%, Phản đối +24%, Chống HN +24%"],
+    ["3. HẠT NHÂN CỠ LỚN (Cần >= 180K)", "Đổ nát +25%, Phản đối +36%, Chống HN +38% (Có thể mất Tướng + bụi phóng xạ)"],
+    ["4. TẬN THẾ NHÂN TẠO (Cần >= 350K)", "Đổ nát +42%, Phản đối +52%, Chống HN +60% (Hủy diệt + bụi phóng xạ dài)"]
+  ];
+  const tierBox = document.getElementById("nuke-tier-list");
+  tierBox.innerHTML = "";
+  titles.forEach((t, idx) => {
+    const tier = idx + 1;
+    const enough = c.nuclearPower >= reqs[tier];
+    const d = document.createElement("div");
+    d.className = "card";
+    d.style.cursor = "pointer";
+    d.style.borderColor = selectedNukeTier === tier ? "#facc15" : (enough ? "#f87171" : "#475569");
+    d.style.background = selectedNukeTier === tier ? "#7d202e" : "#1b202c";
+    d.innerHTML = `<div class="${enough?'gold':'muted'}" style="font-weight:700;">${t[0]}</div><div style="font-size:12px;">${t[1]}</div>`;
+    d.onclick = () => { selectedNukeTier = tier; renderNukeModal(); };
+    tierBox.appendChild(d);
+  });
+  const btn = document.getElementById("btn-confirm-nuke");
+  btn.disabled = c.nuclearPower < reqs[selectedNukeTier];
+  btn.textContent = `XÁC NHẬN PHÓNG HẠT NHÂN VAO ${worldRivals[selectedNukeRivalIdx]?.name || ""}!`;
+}
+
+function confirmNuke() {
+  const c = country;
+  const reqs = [0, 25000, 80000, 180000, 350000];
+  const names = ["", "HẠT NHÂN NHỎ", "HẠT NHÂN TẦM TRUNG", "HẠT NHÂN CỠ LỚN", "TẬN THẾ NHÂN TẠO"];
+  const ruinAdd = [0, 0.08, 0.15, 0.25, 0.42];
+  const protAdd = [0, 0.15, 0.24, 0.36, 0.52];
+  const milLoss = [0, 0.10, 0.18, 0.28, 0.42];
+  const gdpDrop = [0, 170000, 320000, 540000, 900000];
+  const dmgMult = [0, 2.2, 3.4, 5.2, 8.5];
+  const backlash = [0, 0.14, 0.24, 0.38, 0.60];
+  const tier = selectedNukeTier;
+  if (c.nuclearPower < reqs[tier]) return;
+
+  const target = worldRivals[selectedNukeRivalIdx];
+  c.nuclearActive = true; c.nuclearActiveTimer = 12;
+  c.activeNukeTierName = names[tier]; c.lastNukedTargetName = target.name;
+  c.underEnemyNukeThreat = false;
+  if (tier >= 3) c.falloutYears = Math.max(c.falloutYears, tier === 4 ? 4 : 2);
+
+  const strikePower = reqs[tier] * dmgMult[tier] * (1 + c.launcherLv * 0.12);
+  c.nukeTempBonusPower = strikePower;
+  c.nuclearPower = Math.max(0, c.nuclearPower - reqs[tier] * 0.7);
+  c.gdp -= gdpDrop[tier];
+  c.protestLevel = Math.min(1, c.protestLevel + protAdd[tier]);
+  c.countryRuin = Math.min(1, c.countryRuin + ruinAdd[tier]);
+  c.peaceBacklash = Math.min(1.2, c.peaceBacklash + backlash[tier]);
+  c.milPower = Math.max(0, c.milPower * (1 - milLoss[tier]));
+
+  target.milPower = Math.max(0, target.milPower - strikePower * 1.45);
+  target.population *= (tier === 4 ? 0.55 : (tier === 3 ? 0.72 : 0.86));
+  const ae = c.activeEnemies.find(e => e.name === target.name);
+  if (ae) ae.milPower = target.milPower;
+  else { c.activeEnemies.push({...target}); if (c.warYears === 0) c.warYears = 1; }
+
+  if (tier >= 3 && c.generals.length && randInt(1, 100) <= 45) {
+    addLog(`Tướng ${c.generals.pop().name} thiệt mạng trong bão lửa hạt nhân!`, "#f87171");
+  }
+  addLog(`PHÓNG [${c.activeNukeTierName}] vào ${target.name}! Chống HN tăng!`, "#c084fc");
+  prog.tracker.usedAnyNuke = true;
+  if (tier >= 3) { prog.tracker.highNukeUses++; prog.tracker.lastHighNukeYear = c.year; }
+  if (tier === 4) prog.tracker.doomsdayUses++;
+
+  if (target.nuclearPower >= 80000 && randInt(1, 100) <= 55) {
+    const shield = Math.max(0.45, 1 - c.airDefenseLv * 0.06);
+    c.population = Math.max(50000, c.population - c.population * 0.07 * shield);
+    c.milPower = Math.max(0, c.milPower * (1 - 0.24 * shield));
+    c.gdp -= 350000 * shield;
+    c.countryRuin = Math.min(1, c.countryRuin + 0.15 * shield);
+    c.underEnemyNukeThreat = true; c.nukedByEnemyName = target.name;
+    addLog(`TRẢ ĐŨA HẠT NHÂN: ${target.name} đánh hạt nhân vào ${c.name}!`, "#f87171");
+  }
+  showScreen("screen-play");
+}
+
+function handleDefeat() {
+  const c = country;
+  const lostGdp = Math.max(350000, Math.abs(c.gdp) * 0.45 + 300000);
+  const lostPop = c.population * (0.08 + randInt(0, 6) / 100);
+  c.gdp -= lostGdp; c.milPower = 0; c.population = Math.max(50000, c.population - lostPop);
+  c.civilianRatio = 0.90; c.countryRuin = Math.min(1, c.countryRuin + 0.14); c.protestLevel = Math.min(1, c.protestLevel + 0.18);
+  if (c.generals.length) addLog(`THUA TRẬN! Mất ${fmt(lostGdp)} GDP, dân -${fmt(lostPop)}, Tướng ${c.generals.pop().name} tử trận!`, "#f87171");
+  else addLog(`THUA TRẬN! Mất ${fmt(lostGdp)} GDP, dân -${fmt(lostPop)}!`, "#f87171");
+  c.activeEnemies = []; c.focusedEnemyIdx = 0; c.warYears = 0; c.mobilizedPrisoners = false;
+}
+
+function triggerEvent() {
+  const c = country, roll = randInt(1, 100);
+  if (roll <= 16) {
+    c.gdpMultTemp = 1.45; c.marketVolatility = Math.max(0.75, c.marketVolatility - 0.12); c.intellect += 4.5;
+    c.intelNote = "Bùng nổ công nghệ & giao thương: GDP +45%, giá nâng cấp giảm!";
+    addLog("Biến cố tốt: Bùng nổ giao thương, GDP +45%, Trí tuệ +4.5.", "#6eeb9b");
+  } else if (roll <= 32) {
+    c.marketVolatility = Math.min(2.2, c.marketVolatility + 0.25); c.taxLossMultTemp = 1.55; c.protestLevel = Math.min(1, c.protestLevel + 0.08);
+    addLog("Biến cố xấu: Siêu lạm phát & đình công! Giá nâng cấp tăng mạnh.", "#fb923c");
+  } else if (roll <= 46) {
+    const dead = c.population * (0.015 + randInt(0, 15) / 1000);
+    c.population = Math.max(50000, c.population - dead); c.countryRuin = Math.min(1, c.countryRuin + 0.05);
+    addLog(`Thiên tai & dịch bệnh! Dân chết ${fmt(dead)}, đổ nát +5%.`, "#fb923c");
+  } else if (roll <= 60) {
+    const loss = Math.max(10, c.intellect * 0.28);
+    c.intellect = Math.max(5, c.intellect - loss); c.crimeRate = Math.min(0.18, c.crimeRate + 0.012);
+    addLog(`Âm mưu đảo chính & bạo loạn! Trí tuệ tụt -${fmt(loss)}.`, "#f87171");
+  } else if (roll <= 85) {
+    const maxF = (c.peaceBacklash >= 0.25 || c.stance === 2) ? 4 : 3;
+    if (c.activeEnemies.length < maxF && worldRivals.length) {
+      const foe = {...worldRivals[randInt(0, worldRivals.length - 1)]};
+      if (!c.activeEnemies.some(e => e.name === foe.name)) {
+        foe.milPower = Math.max(foe.milPower, c.milPower * (0.85 + c.year * 0.04));
+        c.activeEnemies.push(foe);
+        if (c.warYears === 0) c.warYears = 1;
+        addLog(`BÁO ĐỘNG: ${foe.name} tuyên chiến! Sức địch: ${fmt(foe.milPower)}`, "#f87171");
+      }
+    }
+  } else {
+    c.intellect += 5;
+    addLog("Đột phá khoa học quân sự! Trí tuệ +5.0.", "#6eeb9b");
+  }
+}
+
+function checkCollapse() {
+  const c = country;
+  const floorPop = c.initialPopulation * 0.18;
+  const nearPop = c.population <= floorPop * 1.25;
+  const nearRuin = c.countryRuin >= 0.78;
+  const nearEcon = c.gdp <= -2200000;
+  c.redAlertActive = nearPop || nearRuin || nearEcon;
+  c.redAlertReason = nearPop ? `Dân số ${fmt(c.population)} sắp chạm ngưỡng 18% (${fmt(floorPop)})!`
+                   : nearRuin ? `Đổ nát đạt ${(c.countryRuin*100).toFixed(0)}% - Sắp sụp đổ 100%!`
+                   : nearEcon ? `Thâm hụt kinh tế nặng (GDP ${fmt(c.gdp)} / ngưỡng -4.00M)!` : "";
+
+  let collapsed = false;
+  if (c.population <= floorPop) { c.collapseReason = `Cạn dân: Dân số ${fmt(c.population)} <= ngưỡng 18% (${fmt(floorPop)})`; collapsed = true; }
+  else if (c.countryRuin >= 1.0) { c.collapseReason = "Đổ nát quốc gia đạt 100% - Hạ tầng & xã hội sụp đổ"; collapsed = true; }
+  else if (c.gdp <= -4000000) { c.collapseReason = `Kinh tế phá sản: GDP ${fmt(c.gdp)} <= -4.00M`; collapsed = true; }
+
+  if (collapsed) {
+    const s = c.personality, t = c.popTier;
+    if (c.year > prog.bestYears[s][t]) {
+      prog.bestYears[s][t] = c.year; prog.bestNations[s][t] = c.name; c.achievedNewRecord = true;
+      if (s === 2) prog.tracker.brokeAggressiveRecord = true;
+      prog.save();
+    }
+    const full9 = prog.bestYears.every(row => row.every(v => v > 0));
+    if (c.year > 0) prog.unlock("first_rec", c);
+    if (prog.tracker.brokeAggressiveRecord) prog.unlock("war_rec", c);
+    if (full9) prog.unlock("map_9_9", c);
+    if (c.countryRuin >= 1.0) prog.unlock("ruin_100", c);
+    if (c.gdp < 0 && c.milPower <= 0) prog.unlock("broke_0", c);
+    if (c.rewardCivCount + c.repairCountryCount + c.callPopCount + c.haltDecayCount >= 1) prog.unlock("rescue_1", c);
+    if (prog.tracker.warsParticipated >= 1 || c.activeEnemies.length) prog.unlock("war_1", c);
+
+    document.getElementById("summary-body").innerHTML = `
+      <div><b>Quốc gia:</b> <span class="gold">${c.name}</span> [${PERS_NAMES[s]} | Dân ${TIER_NAMES[t]}]</div>
+      <div><b>Thời điểm:</b> N${String(c.day).padStart(2,"0")}/T${String(c.month).padStart(2,"0")}/Năm ${c.year} | <b>Kỷ lục:</b> ${prog.bestYears[s][t]} năm (${prog.bestNations[s][t]})</div>
+      ${c.achievedNewRecord ? '<div class="green"><b>KỶ LỤC MỚI CHO NHÓM NÀY!</b></div>' : ''}
+      <div class="red"><b>Nguyên nhân sụp đổ:</b> ${c.collapseReason}</div>
+      <div class="sky">Dân số: ${fmt(c.population)} | GDP: ${fmt(c.gdp)} | Quân lực: ${fmt(c.milPower)} | Hạt nhân: ${fmt(c.nuclearPower)} | Đổ nát: ${(c.countryRuin*100).toFixed(0)}%</div>
+    `;
+    showScreen("screen-summary");
+    return true;
+  }
+  return false;
+}
+
+function processYearEnd() {
+  const c = country;
+  if (c.falloutYears > 0) { c.falloutYears = Math.max(0, c.falloutYears - 1); c.countryRuin = Math.min(1, c.countryRuin + 0.04); addLog("Dư chấn bụi phóng xạ làm đổ nát +4%.", "#c084fc"); }
+  for (let i = c.generals.length - 1; i >= 0; i--) {
+    c.generals[i].age++; c.generals[i].yearsActive++;
+    const death = (c.generals[i].age >= 65 ? 18 + (c.generals[i].age - 65) * 6 : 0) + (c.activeEnemies.length ? (c.stance===2?10:4) : 0);
+    if (randInt(1, 100) <= death) { addLog(`Tướng ${c.generals[i].name} (${c.generals[i].age}t) nghỉ hưu / qua đời!`, "#fb923c"); c.generals.splice(i, 1); }
+    else if (randInt(1, 100) <= 22) { c.generals[i].bonusPower = Math.min(0.45, c.generals[i].bonusPower + 0.03); addLog(`Tướng ${c.generals[i].name} lập công (+3%)!`, "#facc15"); }
+  }
+  const genCh = Math.min(0.88, c.generalChance + c.militaryCampLv*0.03 + c.academyLv*0.05);
+  if (Math.random() < genCh) { const g = createGen(32, 46, 0); c.generals.push(g); addLog(`Tướng mới ${g.name} [${TRAIT_NAMES[g.trait]}] (+${(g.bonusPower*100).toFixed(0)}%)!`, "#facc15"); }
+  c.marketVolatility = clamp(c.marketVolatility + randInt(-10, 18)/100, 0.8, 2.4);
+  c.peaceBacklash = Math.max(0, c.peaceBacklash - 0.06);
+  const netPop = ((c.gdp>0 && !c.activeEnemies.length && c.countryRuin<0.65) ? c.population*(0.0115+c.residentialLv*0.0022) : c.population*0.005)
+               - c.population*(0.0085 + c.crimeRate*0.08 + c.countryRuin*0.02);
+  c.population = Math.max(50000, c.population + netPop);
+  c.yearTimer = 0; c.midEventTimer = 0; c.gdpMultTemp = 1; c.taxLossMultTemp = 1;
+  c.history.push({pop: c.population, gdp: c.gdp, mil: c.milPower});
+  if (c.history.length > 50) c.history.shift();
+  if (checkCollapse()) return;
+  c.year++;
+  if (c.year > prog.bestYears[c.personality][c.popTier]) {
+    prog.bestYears[c.personality][c.popTier] = c.year; prog.bestNations[c.personality][c.popTier] = c.name; prog.save();
+  }
+  // Ach ticks
+  const tr = prog.tracker;
+  if (c.activeEnemies.length) tr.hadWarInRun = true;
+  if (!c.activeEnemies.length && tr.hadWarInRun) { tr.warsParticipated++; tr.hadWarInRun = false; prog.unlock("war_1", c); }
+  if (c.stance === 2 && !tr.switchedOffAttack) tr.warAttackStreakYears++; else tr.warAttackStreakYears = 0;
+  if (c.gdp < 0) { tr.hadNegGdp = true; tr.posGdpStreakYears = 0; } else { tr.posGdpStreakYears++; if (tr.hadNegGdp) tr.flippedGdp = true; }
+  if (c.countryRuin >= 0.9 && !tr.everRuin90) { tr.everRuin90 = true; tr.ruin90Year = c.year; }
+  if (c.nuclearPower >= 200000) tr.nukeStockStreakYears++; else tr.nukeStockStreakYears = 0;
+  if (c.year >= 10) prog.unlock("step_10", c);
+  if (c.year >= 25) prog.unlock("step_25", c);
+  if (c.year >= 50) prog.unlock("step_50", c);
+  if (c.year > 250) prog.unlock("surv_250", c);
+  if (c.year >= 500) prog.unlock("myth_500", c);
+  if (c.popTier === 0 && c.year >= 25) prog.unlock("low_25", c);
+  if (c.popTier === 2 && c.year >= 35) prog.unlock("high_35", c);
+  if (tr.flippedGdp) prog.unlock("gdp_flip", c);
+  if (tr.posGdpStreakYears >= 15) prog.unlock("gdp_15", c);
+  if (c.year >= 30 && !tr.usedAnyNuke) prog.unlock("peace_30", c);
+  if (c.countryRuin >= 0.8) prog.unlock("ruin_80", c);
+  if (tr.rescuedNearCollapse && c.year - tr.rescueDangerYear >= 10) prog.unlock("res_10y", c);
+  if (tr.nukeStockStreakYears >= 10) prog.unlock("nuke_10", c);
+  if (tr.highNukeUses >= 1 && c.year - tr.lastHighNukeYear >= 5) prog.unlock("nuke_5y", c);
+  if (tr.everRuin90 && c.year - tr.ruin90Year >= 40) prog.unlock("ruin90_40", c);
+  if (c.stance === 2 && !tr.switchedOffAttack && tr.warAttackStreakYears >= 75) prog.unlock("war_75", c);
+  if (c.population >= 1e9) prog.unlock("myth_pop1b", c);
+  if (c.gdp >= 1e9) prog.unlock("myth_gdp1b", c);
+  if (tr.doomsdayUses >= 3) prog.unlock("myth_doom3", c);
+  if (c.year >= 300 && c.population >= 3e8 && c.gdp >= 3e8) prog.unlock("myth_imm", c);
+}
+
+function renderRecords() {
+  const grid = document.getElementById("records-grid");
+  grid.innerHTML = "";
+  for (let s = 0; s < 3; s++) {
+    let html = `<div class="card"><h3 class="sky">Phong cách: ${PERS_NAMES[s]}</h3><hr style="border-color:#334155;">`;
+    for (let t = 0; t < 3; t++) {
+      const yrs = prog.bestYears[s][t], nat = prog.bestNations[s][t];
+      html += `<div style="margin:14px 0;">
+        <div style="font-weight:700;">Số lượng: ${TIER_NAMES[t]}</div>
+        <div style="font-size:22px;font-weight:700;" class="${yrs>0?'gold':'muted'}">${yrs>0?yrs+' năm':'Chưa có (0 năm)'}</div>
+        ${yrs>0 && nat ? `<div class="green" style="font-size:13px;">Quốc gia: ${nat}</div>` : ''}
+        <div class="muted" style="font-size:12px;">${TIER_RANGES[t]}</div>
+      </div>`;
+    }
+    html += `</div>`;
+    grid.innerHTML += html;
+  }
+}
+
+function renderAchievements() {
+  document.getElementById("ach-header").textContent = `DANH SÁCH THÀNH TỰU (${prog.unlockedCount()} / ${ACH_DEFS.length})`;
+  const list = document.getElementById("ach-list");
+  list.innerHTML = "";
+  for (const it of ACH_DEFS) {
+    const u = prog.unlocked[it.id];
+    const col = TIER_COLOR[it.tier];
+    const row = document.createElement("div");
+    row.className = "ach-item" + (u ? " unlocked" : "");
+    row.innerHTML = `
+      <div>
+        <span style="color:${col};font-weight:700;font-size:12px;">[${TIER_LABEL[it.tier]}]</span>
+        <b style="margin-left:8px;color:${u?'#fff':'#94a3b8'};">${it.title}</b>
+        <div style="font-size:13px;color:${u?'#cbd5e1':'#64748b'};margin-top:3px;">${it.desc}</div>
+      </div>
+      <div style="font-size:12px;color:${col};white-space:nowrap;">${u ? `Đã mở (Năm ${u.year} - ${u.nation})` : "Chưa mở"}</div>
+    `;
+    list.appendChild(row);
+  }
+}
+
+function drawChart() {
+  const cv = document.getElementById("chart");
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const h = country.history;
+  if (h.length < 2) return;
+  const maxPop = Math.max(1, ...h.map(x => x.pop));
+  const maxGdp = Math.max(1, ...h.map(x => Math.abs(x.gdp)));
+  const maxMil = Math.max(1, ...h.map(x => x.mil));
+  const stepX = (cv.width - 36) / (h.length - 1);
+  const drawLine = (key, maxV, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+    h.forEach((pt, i) => {
+      const x = 18 + i * stepX;
+      const y = cv.height - 16 - (Math.max(0, pt[key]) / maxV) * (cv.height - 40);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  drawLine("pop", maxPop, "#38bdf8");
+  drawLine("gdp", maxGdp, "#6eeb9b");
+  drawLine("mil", maxMil, "#f87171");
+  ctx.fillStyle = "#94a3b8"; ctx.font = "12px sans-serif";
+  ctx.fillText(`Giá x${country.marketVolatility.toFixed(2)} | Chống HN ${(country.peaceBacklash*100).toFixed(0)}% | Xanh dương: Dân | Xanh lá: GDP | Đỏ: Quân`, 14, 16);
+}
+
+function renderPlayUI() {
+  const c = country;
+  document.body.classList.toggle("nuke-bg", c.nuclearActive);
+  const best = prog.bestYears[c.personality][c.popTier], bestNat = prog.bestNations[c.personality][c.popTier];
+  document.getElementById("hud-title").textContent =
+    `${c.name} [${PERS_NAMES[c.personality]} | Dân ${TIER_NAMES[c.popTier]}] | N${String(c.day).padStart(2,"0")}/T${String(c.month).padStart(2,"0")}/Năm ${c.year} (KL: ${best}${bestNat?" - "+bestNat:""})`;
+  document.getElementById("halt-badge").textContent = c.haltDecayTimer > 0 ? `Hãm mất dân: ${c.haltDecayTimer.toFixed(1)}s` : "";
+
+  const ra = document.getElementById("red-alert");
+  const yw = document.getElementById("year-prog-wrap");
+  if (c.redAlertActive) { ra.style.display = "block"; ra.textContent = "BÁO ĐỘNG ĐỎ: " + c.redAlertReason; yw.style.display = "none"; }
+  else { ra.style.display = "none"; yw.style.display = "block"; document.getElementById("year-prog-fill").style.width = `${clamp(c.yearTimer/60,0,1)*100}%`; }
+
+  const civ = c.population * c.civilianRatio, mil = c.population * (1 - c.civilianRatio);
+  document.getElementById("lbl-civ").textContent = `Dân thường: ${Math.round(c.civilianRatio*100)}%`;
+  document.getElementById("lbl-mil").textContent = `Quân đội: ${100 - Math.round(c.civilianRatio*100)}%`;
+  document.getElementById("lbl-dep").textContent = `Quân ra trận mỗi giây: ${Math.round(c.deployRatePerSec*100)}%`;
+  document.getElementById("lbl-dep-val").textContent = `Quân ra trận/s: ${fmt(mil * c.deployRatePerSec)}`;
+  document.getElementById("lbl-int").textContent = `Dân được nhà nước nhận: ${Math.round(c.stateIntakeRatio*100)}%`;
+  document.getElementById("lbl-int-val").textContent = `Đã nhận: ${fmt(c.population * c.stateIntakeRatio)}`;
+
+  const wi = document.getElementById("war-or-intel");
+  if (c.activeEnemies.length) {
+    const our = getTotalCombat(c), foe = Math.max(1, getTotalEnemyPow(c));
+    const share = clamp(our / (our + foe), 0.05, 0.95) * 100;
+    wi.innerHTML = `<div class="war-bar"><div class="ours" style="width:${share}%"></div><div class="theirs"></div><div class="txt"><span>${c.name}: ${fmt(our)}</span><span>ĐỊCH (${c.activeEnemies.length}): ${fmt(foe)}</span></div></div>`;
+  } else {
+    wi.innerHTML = `<div class="intel-bar">${c.intelNote}</div>`;
+  }
+
+  const rCost = upgCost(c,120000,c.rewardCivCount), pCost = upgCost(c,150000,c.repairCountryCount),
+        caCost = upgCost(c,165000,c.callPopCount), hCost = upgCost(c,110000,c.haltDecayCount),
+        nCost = upgCost(c,220000,c.nukeInvestCount),
+        tCost = Math.round((180000*(1+c.warYears*0.25)/(1+c.diplomacyLv*0.12))/1000)*1000;
+  document.getElementById("btn-reward").textContent = `Thưởng dân ${fmt(rCost)}`;
+  document.getElementById("btn-reward").disabled = c.rewardCivCooldown > 0 || c.gdp < rCost;
+  document.getElementById("btn-repair").textContent = `Sửa nước ${fmt(pCost)}`;
+  document.getElementById("btn-repair").disabled = c.repairCountryCooldown > 0 || c.gdp < pCost;
+  document.getElementById("btn-callpop").textContent = `Mời dân ${fmt(caCost)}`;
+  document.getElementById("btn-callpop").disabled = c.callPopCooldown > 0 || c.gdp < caCost;
+  document.getElementById("btn-halt").textContent = `Hãm mất ${fmt(hCost)}`;
+  document.getElementById("btn-halt").disabled = c.haltDecayCooldown > 0 || c.gdp < hCost;
+  document.getElementById("btn-inv-nuke").textContent = `Đầu tư HN ${fmt(nCost)}`;
+  document.getElementById("btn-inv-nuke").disabled = c.gdp < nCost;
+  document.getElementById("btn-draft").textContent = c.mobilizedPrisoners ? "Đã động viên" : "Động viên tù";
+  document.getElementById("btn-draft").disabled = !c.activeEnemies.length || c.mobilizedPrisoners;
+  document.getElementById("btn-loan").textContent = c.usedEmergencyLoan ? "Đã vay" : "Vay +850K";
+  document.getElementById("btn-loan").disabled = c.usedEmergencyLoan || c.gdp >= 150000;
+  document.getElementById("btn-stance").textContent = c.stance===1 ? "TT: PHÒNG THỦ" : (c.stance===2 ? "TT: HIẾU CHIẾN" : "TT: CÂN BẰNG");
+  document.getElementById("btn-nuke-modal").textContent = c.nuclearActive ? `NỔ: ${c.nuclearActiveTimer.toFixed(1)}s` : "PHÓNG HN";
+  document.getElementById("btn-nuke-modal").disabled = c.nuclearActive;
+  document.getElementById("btn-truce").textContent = c.activeEnemies.length ? `Ngừng bắn ${fmt(tCost)}` : "Không chiến";
+  document.getElementById("btn-truce").disabled = !c.activeEnemies.length || c.gdp < tCost;
+  document.getElementById("btn-policy").textContent = `CS: ${POLICY_NAMES[c.policy]}`;
+
+  renderUpgrades();
+  drawChart();
+  document.getElementById("log-list").innerHTML = c.logs.map(l => `<div class="log-item" style="color:${l.color}">${l.text}</div>`).join("");
+
+  const sp = document.getElementById("stats-panel");
+  if (!showAdvancedStats) {
+    sp.innerHTML = `
+      <div class="stat-line sky"><b>Dân số:</b> ${fmt(c.population)}</div>
+      <div class="stat-line ${c.gdp>=0?'green':'red'}"><b>GDP:</b> ${fmt(c.gdp)}</div>
+      <div class="stat-line orange"><b>Sức mạnh quân:</b> ${fmt(c.milPower)}</div>
+      <div class="stat-line violet"><b>Sức mạnh hạt nhân:</b> ${fmt(c.nuclearPower)}</div>
+    `;
+  } else {
+    const unemp = Math.max(0, civ * (1 - c.empRate)), crim = civ * c.crimeRate;
+    sp.innerHTML = `
+      <div class="stat-line">Dân thường: <b>${fmt(civ)}</b> | Thất nghiệp: <b>${fmt(unemp)}</b></div>
+      <div class="stat-line muted">Tội phạm: ${fmt(crim)} | Tù nhân: ${fmt(c.prisonersCount)} | Minh: ${c.allyName}</div>
+      <div class="stat-line ${c.lastGdpPerSec>=0?'green':'red'}">Tiền tăng/s: ${fmt(c.lastGdpPerSec)}/s | GDP: ${fmt(c.gdp)}</div>
+      <div class="stat-line orange">Lính quân: ${fmt(mil*0.45)} | Lính thường: ${fmt(mil*0.55)} | Tướng: ${c.generals.length}</div>
+      <div class="stat-line violet">Hạt nhân: ${fmt(c.nuclearPower)} | Trí tuệ: ${c.intellect.toFixed(1)} | Chống HN: ${(c.peaceBacklash*100).toFixed(0)}%</div>
+      <div class="stat-line ${c.countryRuin>=0.65?'red':'gold'}">Phản đối: ${(c.protestLevel*100).toFixed(0)}% | Đổ nát: ${(c.countryRuin*100).toFixed(0)}% | Bụi xạ: ${c.falloutYears.toFixed(0)} năm</div>
+    `;
+  }
+  document.getElementById("nuke-meter-lbl").textContent = `Thước đo Hạt nhân: ${fmt(c.nuclearPower)}`;
+  document.getElementById("nuke-fill").style.width = `${clamp(c.nuclearPower/400000,0,1)*100}%`;
+
+  document.getElementById("gen-header").textContent = `Tướng lĩnh (${c.generals.length}) | Hệ số: x${getGenMult(c).toFixed(2)} (Bấm để đổi vai trò)`;
+  const gList = document.getElementById("gen-list");
+  gList.innerHTML = "";
+  c.generals.slice(0, 6).forEach(g => {
+    const d = document.createElement("div");
+    d.className = "gen-item";
+    d.style.color = g.role === ROLE_FRONT ? "#f1f5f9" : "#38bdf8";
+    d.textContent = `- ${g.name} [${TRAIT_NAMES[g.trait]} | ${g.role===ROLE_FRONT?"Mặt Trận":"Nội Trị"}] ${g.age}t | +${Math.round(g.bonusPower*100)}%`;
+    d.onclick = () => { g.role = g.role === ROLE_FRONT ? ROLE_ADMIN : ROLE_FRONT; addLog(`Tướng ${g.name} chuyển sang ${g.role===ROLE_FRONT?"Mặt Trận":"Nội Trị"}.`, "#facc15"); };
+    gList.appendChild(d);
+  });
+
+  const eb = document.getElementById("active-enemies-box");
+  if (c.activeEnemies.length) {
+    eb.innerHTML = `<div class="orange" style="font-size:13px;font-weight:700;margin-bottom:4px;">Mục tiêu đang giao tranh (Bấm để ưu tiên):</div>`;
+    c.activeEnemies.slice(0, 4).forEach((e, i) => {
+      const t = document.createElement("span");
+      t.className = "foe-tag" + (i === c.focusedEnemyIdx ? " focused" : "");
+      t.textContent = `${i===c.focusedEnemyIdx?"[*]":"[-]"} ${e.name}: ${fmt(e.milPower)}`;
+      t.onclick = () => { c.focusedEnemyIdx = i; };
+      eb.appendChild(t);
+    });
+  } else eb.innerHTML = "";
+
+  document.getElementById("infra-summary").textContent =
+    `Hạ tầng: PK:${c.airDefenseLv} | BP:${c.launcherLv} | Thủy:${c.waterwayLv} | HK:${c.aviationLv} | Bộ:${c.groundDefenseLv} | NgG:${c.diplomacyLv} | NM:${c.factoryLv} | Dân:${c.residentialLv} | Trại:${c.militaryCampLv}`;
+}
+
+let lastTime = performance.now();
+function loop(now) {
+  const rawDt = Math.min(0.1, (now - lastTime) / 1000);
+  lastTime = now;
+  if (activeScreen === "screen-play" && country) {
+    const c = country;
+    c.rewardCivCooldown = Math.max(0, c.rewardCivCooldown - rawDt);
+    c.repairCountryCooldown = Math.max(0, c.repairCountryCooldown - rawDt);
+    c.callPopCooldown = Math.max(0, c.callPopCooldown - rawDt);
+    c.haltDecayCooldown = Math.max(0, c.haltDecayCooldown - rawDt);
+    c.haltDecayTimer = Math.max(0, c.haltDecayTimer - rawDt);
+
+    if (!paused) {
+      const dt = rawDt * timeScale;
+      const civ = c.population * c.civilianRatio;
+      const mil = c.population * (1 - c.civilianRatio);
+      const workCiv = civ * c.empRate;
+      const crim = civ * c.crimeRate;
+      c.prisonersCount = crim * 0.55;
+
+      c.dayTimer += 6 * dt;
+      c.yearTimer = Math.min(60, c.yearTimer + dt);
+      c.midEventTimer += dt;
+      while (c.dayTimer >= 1 && activeScreen === "screen-play") {
+        c.dayTimer -= 1; c.day++;
+        if (c.day > 30) { c.day = 1; c.month++; if (c.month > 12) { c.month = 1; processYearEnd(); break; } }
+      }
+      if (activeScreen === "screen-play" && c.midEventTimer >= 12) { c.midEventTimer = 0; triggerEvent(); }
+
+      if (activeScreen === "screen-play") {
+        const decayMult = c.haltDecayTimer > 0 ? 0.2 : 1;
+        c.population = Math.max(50000, c.population - c.population * (0.00022 + c.countryRuin*0.00065 + c.protestLevel*0.00035) * decayMult * dt);
+
+        if (c.nuclearActive) {
+          c.nuclearActiveTimer -= dt;
+          c.countryRuin = Math.min(1, c.countryRuin + (c.activeNukeTierName.includes("TẬN THẾ")?0.028:0.012)*dt);
+          c.protestLevel = Math.min(1, c.protestLevel + 0.028*dt);
+          c.gdp -= 26000 * dt;
+          if (c.nuclearActiveTimer <= 0) {
+            c.nuclearActive = false; c.nukeTempBonusPower = 0; c.nuclearPower *= 0.4;
+            addLog(`Kết thúc [${c.activeNukeTierName}] vào ${c.lastNukedTargetName}!`, "#c084fc");
+            c.activeNukeTierName = "";
+          }
+        } else c.protestLevel = Math.max(0.02, c.protestLevel - (c.policy===POLICY_WELFARE?0.0065:0.003)*dt);
+
+        const pEcon = c.policy === POLICY_WAR_TAX ? 1.3 : (c.policy === POLICY_WELFARE ? 0.92 : 1);
+        const pLoss = c.policy === POLICY_WAR_TAX ? 1.25 : (c.policy === POLICY_WELFARE ? 0.85 : 1);
+        const ruinPen = Math.max(0.2, 1 - c.countryRuin * 0.7);
+        const gain = workCiv * 0.00032 * (0.75 + c.stateIntakeRatio*0.35) * c.gdpMultTemp * getInfraEcon(c) * ruinPen * pEcon;
+        const loss = (crim * 0.00045 + workCiv * c.taxEvasionRate * 0.00022) * c.taxLossMultTemp * (1 + c.protestLevel*0.6) * pLoss;
+        c.lastGdpPerSec = gain - loss;
+        c.gdp += c.lastGdpPerSec * dt;
+
+        const milGain = mil * 0.00048 * getGenMult(c) * getIntelMult(c) * (0.6 + c.deployRatePerSec*1.4) * (1 + c.militaryCampLv*0.07) * ruinPen;
+        const milDecay = c.milPower * (0.0035 + c.countryRuin*0.006 + (c.gdp<0?0.008:0));
+        c.milPower = Math.max(0, c.milPower + (milGain - milDecay) * dt);
+        c.intellect += 0.07 * c.stateIntakeRatio * ruinPen * dt;
+
+        if (c.activeEnemies.length) {
+          const fIdx = clamp(c.focusedEnemyIdx, 0, c.activeEnemies.length - 1);
+          const sAtk = c.stance === 2 ? 1.65 : (c.stance === 1 ? 0.6 : 1);
+          let dps = c.milPower * c.deployRatePerSec * 0.42 * getGenMult(c) * getIntelMult(c) * getInfraCombat(c) * sAtk;
+          if (c.nuclearActive) dps += c.nukeTempBonusPower * 0.18;
+          c.activeEnemies[fIdx].milPower = Math.max(0, c.activeEnemies[fIdx].milPower - dps * dt);
+          c.activeEnemies.forEach(e => e.milPower += (e.milPower * 0.005 + 8000) * dt);
+          const attr = mil * c.deployRatePerSec * 0.0022 * Math.max(0.35, 1-(c.airDefenseLv+c.groundDefenseLv)*0.035) * dt;
+          c.population = Math.max(50000, c.population - attr);
+          c.milPower = Math.max(0, c.milPower - attr * 0.45);
+          if (c.activeEnemies[fIdx].milPower <= 5000) {
+            const loot = c.activeEnemies[fIdx].gdp * 0.45, name = c.activeEnemies[fIdx].name;
+            c.gdp += loot; c.activeEnemies.splice(fIdx, 1); c.focusedEnemyIdx = 0;
+            addLog(`HẠ GỤC ${name}! Cướp +${fmt(loot)} GDP!`, "#6eeb9b");
+            if (!c.activeEnemies.length) { c.warYears = 0; c.mobilizedPrisoners = false; }
+          } else if (c.milPower <= 5000) handleDefeat();
+        }
+        checkCollapse();
+      }
+    }
+    renderPlayUI();
+  }
+  requestAnimationFrame(loop);
+}
+window.addEventListener("keydown", e => {
+  if (activeScreen === "screen-play") {
+    if (e.code === "KeyP") togglePause();
+    if (e.code === "KeyT") cycleSpeed();
+    if (e.code === "Space") { e.preventDefault(); skipYear(); }
+  } else if (activeScreen === "screen-summary") {
+    if (e.code === "KeyR") startMatch(selectedStyle, selectedPopTier);
+    if (e.code === "KeyM") showScreen("screen-main");
+  }
+});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
